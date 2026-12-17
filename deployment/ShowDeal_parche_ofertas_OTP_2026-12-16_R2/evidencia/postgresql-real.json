@@ -1,0 +1,71 @@
+{
+  "producto": "ShowDeal",
+  "fecha": "2026-12-16",
+  "ambiente": "Clúster PostgreSQL 17 nuevo, desechable, aislado en 127.0.0.1:64338. Base qa_otp_test; esquema showdeal; datos completamente ficticios.",
+  "alcance": "Prisma real y servicio auth.service.js real; sin mocks de base de datos. Interferencias concurrentes controladas mediante extensión de consulta que ejecuta operaciones reales antes del CAS.",
+  "prisma": "6.19.3",
+  "archivo_evaluado": "App/src/auth/auth.service.js",
+  "sha256_archivo": "bc93bd3368a9d6007923199f6aa67493559588274c3b44632186b2c66587b424",
+  "pruebas": [
+    {
+      "name": "SQL NULL additional accepted by Prisma.AnyNull CAS",
+      "status": "PASS"
+    },
+    {
+      "name": "JSON null additional accepted by Prisma.AnyNull CAS",
+      "status": "PASS"
+    },
+    {
+      "name": "12 concurrent initial setups return exactly one persisted secret",
+      "status": "PASS"
+    },
+    {
+      "name": "Repeated setup preserves other additional fields",
+      "status": "PASS"
+    },
+    {
+      "name": "Foreign JSON update between read and CAS is retained on retry",
+      "status": "PASS"
+    },
+    {
+      "name": "Concurrent enable succeeds once and increments token_version once",
+      "status": "PASS"
+    },
+    {
+      "name": "Legacy plaintext setup racing enable does not revert enrollment",
+      "status": "PASS"
+    },
+    {
+      "name": "Deactivation racing setup prevents a write",
+      "status": "PASS"
+    },
+    {
+      "name": "Three real database CAS conflicts return 409 without overwriting state",
+      "status": "PASS"
+    },
+    {
+      "name": "Failed-password accounting racing enrollment cannot overwrite enabled OTP",
+      "status": "PASS"
+    },
+    {
+      "name": "Clearing failed-login state racing enrollment cannot downgrade OTP",
+      "status": "PASS"
+    },
+    {
+      "name": "Password change racing enrollment returns conflict and keeps original credential",
+      "status": "PASS"
+    },
+    {
+      "name": "OTP disable racing enrollment cannot overwrite enrollment snapshot",
+      "status": "PASS"
+    },
+    {
+      "name": "OTP require/reset racing enrollment cannot overwrite enrollment snapshot",
+      "status": "PASS"
+    }
+  ],
+  "total": 14,
+  "resultado": "14/14 aprobadas",
+  "exclusiones": "No se usó ni modificó una base operativa. No acredita despliegue Docker, navegador ni pentest. La recuperación por correo utiliza un servicio separado no modificado por este parche.",
+  "cierre": "Se detiene el clúster QA al finalizar; sus archivos se conservan como evidencia local."
+}

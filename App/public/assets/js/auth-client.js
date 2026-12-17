@@ -1,58 +1,69 @@
 (function () {
   const API_BASE = "";
-  const SESSION_KEY = "showdeal_session";
-  const CHALLENGE_KEY = "showdeal_challenge";
   const FIRST_LOGIN_OTP_SETUP_KEY = "showdeal_first_login_otp_setup";
+  let inMemorySession = null;
+
+  try {
+    sessionStorage.removeItem("showdeal_challenge");
+    const firstLoginState = JSON.parse(
+      sessionStorage.getItem(FIRST_LOGIN_OTP_SETUP_KEY) || "null"
+    );
+    if (firstLoginState?.secret || firstLoginState?.otpauth_url) {
+      sessionStorage.removeItem(FIRST_LOGIN_OTP_SETUP_KEY);
+    }
+  } catch (error) {
+    console.warn("Could not clear legacy authentication data.", error);
+  }
 
   function qs(id) { return document.getElementById(id); }
 
   function getSession() {
     if (window.SD_API?.getSession) return window.SD_API.getSession();
-    try { return JSON.parse(localStorage.getItem(SESSION_KEY) || "null"); }
-    catch { return null; }
+    return inMemorySession;
   }
 
   function saveSession(payload) {
     const session = {
-      user: payload.user || null,
+      user: payload.user
+        ? {
+            user: String(payload.user.user || ""),
+            name: String(payload.user.name || ""),
+            roleName: String(payload.user.roleName || ""),
+          }
+        : null,
       firstLogin: payload.firstLogin === true,
       createdAt: Date.now(),
     };
 
-    if (payload.otpSetup) {
-      sessionStorage.setItem(FIRST_LOGIN_OTP_SETUP_KEY, JSON.stringify(payload.otpSetup));
-    } else {
-      sessionStorage.removeItem(FIRST_LOGIN_OTP_SETUP_KEY);
-    }
-
     if (window.SD_API?.setSession) {
       window.SD_API.setSession(session);
-      return;
+    } else {
+      inMemorySession = session;
     }
 
-    localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+    try {
+      localStorage.removeItem("showdeal_session");
+      sessionStorage.removeItem(FIRST_LOGIN_OTP_SETUP_KEY);
+    }
+    catch (error) {
+      console.warn("Could not clear legacy authentication data.", error);
+    }
   }
 
   function clearSession() {
     if (window.SD_API?.clearSession) {
       window.SD_API.clearSession();
-      return;
+    } else {
+      inMemorySession = null;
     }
 
-    localStorage.removeItem(SESSION_KEY);
-  }
-
-  function getChallenge() {
-    try { return JSON.parse(sessionStorage.getItem(CHALLENGE_KEY) || "null"); }
-    catch { return null; }
-  }
-
-  function setChallenge(data) {
-    sessionStorage.setItem(CHALLENGE_KEY, JSON.stringify(data));
-  }
-
-  function clearChallenge() {
-    sessionStorage.removeItem(CHALLENGE_KEY);
+    try {
+      localStorage.removeItem("showdeal_session");
+      sessionStorage.removeItem("showdeal_challenge");
+      sessionStorage.removeItem(FIRST_LOGIN_OTP_SETUP_KEY);
+    } catch (error) {
+      console.warn("Could not clear legacy authentication data.", error);
+    }
   }
 
   function clearFirstLoginOtpSetup() {
@@ -89,28 +100,30 @@
     });
   }
 
-  function redirectIfAuthenticated() {
-    const session = getSession();
-    if (!session?.user) return;
-
+  async function redirectIfAuthenticated() {
     const path = window.location.pathname;
-    if (path === "/" || path.endsWith("/index.html") || path.endsWith("/otp.html")) {
+    if (!(path === "/" || path.endsWith("/index.html") || path.endsWith("/otp.html"))) return;
+
+    if (getSession()?.user) {
       window.location.replace("/home.html");
+      return;
+    }
+
+    if (window.SD_API?.getCurrentUser) {
+      const user = await window.SD_API.getCurrentUser();
+      if (user) window.location.replace("/home.html");
     }
   }
 
   async function postJson(url, body) {
     const headers = { "Content-Type": "application/json" };
-    if (window.SD_API?.request && ["/auth/logout"].includes(url) === false) {
-      try {
-        const csrf = await fetch("/auth/csrf-token", { credentials: "include" })
-          .then((r) => r.json())
-          .then((d) => d?.csrfToken || "")
-          .catch(() => "");
-        if (csrf) headers["X-CSRF-Token"] = csrf;
-      } catch {
-        // Ignore CSRF bootstrap errors for public auth endpoints.
+    if (url === "/auth/otp/verify") {
+      const csrfResponse = await fetch("/auth/csrf-token", { credentials: "include" });
+      const csrfPayload = await csrfResponse.json().catch(() => ({}));
+      if (!csrfResponse.ok || !csrfPayload?.csrfToken) {
+        throw new Error(csrfPayload?.error || "CSRF_TOKEN_UNAVAILABLE");
       }
+      headers["X-CSRF-Token"] = String(csrfPayload.csrfToken);
     }
 
     const resp = await fetch(API_BASE + url, {
@@ -158,19 +171,13 @@
       }
 
       if (response.data.requireOtp) {
-        setChallenge({
-          challengeToken: response.data.challengeToken,
-          user: response.data.user || { user },
-          firstLogin: response.data.firstLogin === true,
-          createdAt: Date.now(),
-        });
+        sessionStorage.removeItem("showdeal_challenge");
         window.location.href = "/otp.html";
         return;
       }
 
       if (response.data.requireOtp === false) {
         saveSession(response.data);
-        clearChallenge();
         const firstLoginFlag = response.data.firstLogin === true ? "1" : "0";
         const otpSetupFlag = response.data.otpSetupRequired === true ? "1" : "0";
         window.location.href = `/home.html?first_login=${firstLoginFlag}&otp_setup=${otpSetupFlag}`;
@@ -192,13 +199,6 @@
     form.classList.add("was-validated");
     if (!form.checkValidity()) return;
 
-    const challenge = getChallenge();
-    if (!challenge?.challengeToken) {
-      showError("No hay una verificacion OTP pendiente. Vuelve a iniciar sesion.");
-      window.location.href = "/index.html";
-      return;
-    }
-
     const otpInput = qs("otp");
     const otp = normalizeOtpCode(otpInput?.value);
     if (otpInput) otpInput.value = otp;
@@ -208,7 +208,6 @@
 
     try {
       const response = await postJson("/auth/otp/verify", {
-        challengeToken: challenge.challengeToken,
         otp,
       });
 
@@ -218,7 +217,6 @@
       }
 
       saveSession(response.data);
-      clearChallenge();
       const firstLoginFlag = response.data.firstLogin === true ? "1" : "0";
       const otpSetupFlag = response.data.otpSetupRequired === true ? "1" : "0";
       window.location.href = `/home.html?first_login=${firstLoginFlag}&otp_setup=${otpSetupFlag}`;
@@ -315,14 +313,15 @@
       body: "{}",
     }).catch(() => null).finally(() => {
       clearSession();
-      clearChallenge();
       clearFirstLoginOtpSetup();
       window.location.replace(redirectTo);
     });
   };
 
   document.addEventListener("DOMContentLoaded", () => {
-    redirectIfAuthenticated();
+    redirectIfAuthenticated().catch((error) => {
+      console.warn("Could not check the current session.", error);
+    });
 
     const loginForm = qs("loginForm");
     if (loginForm) loginForm.addEventListener("submit", handleLoginSubmit);
@@ -356,8 +355,11 @@
       }
     }
 
-    const challenge = getChallenge();
+    if (resetTokenInput || resetEmailInput) {
+      window.history.replaceState({}, document.title, window.location.pathname);
+    }
+
     const label = qs("otpUserLabel");
-    if (label) label.textContent = challenge?.user?.user || "usuario";
+    if (label) label.textContent = "usuario";
   });
 })();

@@ -201,6 +201,11 @@ function isBuyerAuth(auth) {
   return roleName.includes("buyer") || roleName.includes("comprador");
 }
 
+function requireBuyerOfferAccess(req, res, next) {
+  if (req.auth?.isAdmin === true || isBuyerAuth(req.auth)) return next();
+  return res.status(403).json({ ok: false, error: "FORBIDDEN_BUYER_ONLY" });
+}
+
 function isAppraisalAttachmentType(tpAttach) {
   return /avalu|apprais/i.test(String(tpAttach || ""));
 }
@@ -676,6 +681,11 @@ router.post(
       const idUser = toBigIntId(req.auth?.sub);
       if (!idUser) {
         return res.status(401).json({ ok: false, error: "INVALID_USER_IN_TOKEN" });
+      }
+
+      const buyerCompany = toBigIntId(req.auth?.companyId);
+      if (req.auth?.isAdmin !== true && (buyerCompany === null || buyerCompany <= 0n)) {
+        return res.status(403).json({ ok: false, error: "INVALID_COMPANY_IN_TOKEN" });
       }
 
       const amount = toPositiveDecimal(req.body?.value);
@@ -1620,7 +1630,7 @@ router.post(
   }
 );
 
-router.get("/r_buyer_offer", requireAuth, async (req, res, next) => {
+router.get("/r_buyer_offer", requireAuth, requireBuyerOfferAccess, async (req, res, next) => {
   try {
     const idUser = toBigIntId(req.auth?.sub);
     if (!idUser) {
@@ -1630,7 +1640,10 @@ router.get("/r_buyer_offer", requireAuth, async (req, res, next) => {
     const isAdmin = req.auth?.isAdmin === true;
     const companyId = toBigIntId(req.auth?.companyId);
 
-    const hasValidCompany = !!companyId;
+    const hasValidCompany = companyId !== null && companyId > 0n;
+    if (!isAdmin && !hasValidCompany) {
+      return res.status(403).json({ ok: false, error: "INVALID_COMPANY_IN_TOKEN" });
+    }
 
     const activeInvitations = await prisma.r_invitation.count({ where: { is_active: true } });
 
@@ -1735,7 +1748,9 @@ router.get("/r_buyer_offer", requireAuth, async (req, res, next) => {
       }
 
       const tpAuction = String(row.tp_auction || "").toUpperCase();
-      const currentOffer = topBid > 0 ? topBid : Number(row.r_asset?.starting_bid || 0);
+      const currentOffer = tpAuction === "SEALED_BID"
+        ? null
+        : (topBid > 0 ? topBid : Number(row.r_asset?.starting_bid || 0));
       const canBid = isEventOpen && !(tpAuction === "SEALED_BID" && alreadyBid);
 
       let eventStatus = "CERRADO";
@@ -1997,7 +2012,11 @@ router.get("/r_buyer_won/:id_asset/attachments/:id_attach/download", requireAuth
   }
 });
 
-router.get("/r_buyer_offer/round1/template", requireAuth, async (req, res, next) => {
+router.get(
+  "/r_buyer_offer/round1/template",
+  requireAuth,
+  requireBuyerOfferAccess,
+  async (req, res, next) => {
   try {
     const idEvent = toBigIntId(req.query?.id_event);
     if (!idEvent) {
@@ -2155,6 +2174,7 @@ router.get("/r_buyer_offer/round1/template", requireAuth, async (req, res, next)
 router.post(
   "/r_buyer_offer/round1/upload",
   requireAuth,
+  requireBuyerOfferAccess,
   round1OfferUpload.single("file"),
   async (req, res, next) => {
     try {
@@ -2514,6 +2534,14 @@ router.get(
   requireModuleAccess("r_log", "read"),
   async (req, res, next) => {
     try {
+      function parseDateInput(value) {
+        const text = String(value || "").trim();
+        if (!text) return null;
+        const parsed = new Date(text);
+        if (Number.isNaN(parsed.getTime())) return null;
+        return parsed;
+      }
+
       const takeRaw = Number.parseInt(String(req.query.take || "100"), 10);
       const skipRaw = Number.parseInt(String(req.query.skip || "0"), 10);
       const take = Number.isFinite(takeRaw) ? Math.min(Math.max(takeRaw, 1), 500) : 100;
@@ -2522,6 +2550,12 @@ router.get(
       const actorId = String(req.query.actorId || "").trim();
       const actorLogin = String(req.query.actorLogin || "").trim();
       const action = String(req.query.action || "").trim();
+      const entity = String(req.query.entity || "").trim();
+      const method = String(req.query.method || "").trim().toUpperCase();
+      const ip = String(req.query.ip || "").trim();
+      const from = parseDateInput(req.query.from);
+      const to = parseDateInput(req.query.to);
+      const order = String(req.query.order || "desc").trim().toLowerCase() === "asc" ? "asc" : "desc";
 
       const andWhere = [];
       if (actorId) {
@@ -2551,14 +2585,48 @@ router.get(
         });
       }
 
+      if (entity) {
+        andWhere.push({
+          log: {
+            path: ["entity"],
+            equals: entity,
+          },
+        });
+      }
+
+      if (method) {
+        andWhere.push({
+          log: {
+            path: ["context", "method"],
+            equals: method,
+          },
+        });
+      }
+
+      if (ip) {
+        andWhere.push({
+          log: {
+            path: ["context", "ip"],
+            equals: ip,
+          },
+        });
+      }
+
+      if (from || to) {
+        const dateWhere = {};
+        if (from) dateWhere.gte = from;
+        if (to) dateWhere.lte = to;
+        andWhere.push({ ins_at: dateWhere });
+      }
+
       const where = andWhere.length ? { AND: andWhere } : {};
 
       const [rows, total] = await Promise.all([
         prisma.r_log.findMany({
           where,
           orderBy: [
-            { ins_at: "desc" },
-            { id_log: "desc" },
+            { ins_at: order },
+            { id_log: order },
           ],
           take,
           skip,

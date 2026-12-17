@@ -1,0 +1,126 @@
+SÓLO SI EL CÓDIGO ESTÁ MONTADO DESDE EL SERVIDOR
+
+Consulta la configuración real, sin modificarla:
+
+  docker inspect --format '{{range .Mounts}}{{println .Destination "<-" .Source}}{{end}}' "$CONTENEDOR"
+
+Un montaje en /app/src o /app/public tiene prioridad sobre los archivos de la
+imagen. Es la configuración que aparece en los Compose de desarrollo del
+repositorio. Una instalación que use solamente la imagen no necesita este anexo.
+
+Si las carpetas montadas están compartidas con otra instalación, no las cambies
+directamente: quitar sólo esos montajes de código del servicio ShowDeal permite
+usar la imagen corregida y deja intacta la carpeta compartida. Conserva los
+montajes de uploads, logs y DB. Esto se edita en el Compose propio de ShowDeal.
+
+Si las carpetas son exclusivas de ESTA instalación y deseas conservar los montajes,
+se pueden actualizar sus archivos manualmente. Las copias anteriores están en
+$RESPALDO/src y $RESPALDO/public. Utiliza las rutas Source que devolvió Docker.
+
+Obtén las rutas de origen para los dos montajes EXACTOS:
+
+  SRC_HOST=$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/app/src"}}{{.Source}}{{end}}{{end}}' "$CONTENEDOR")
+
+  PUBLIC_HOST=$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/app/public"}}{{.Source}}{{end}}{{end}}' "$CONTENEDOR")
+
+Comprueba sus valores:
+
+  printf 'SRC_HOST=%s\nPUBLIC_HOST=%s\n' "$SRC_HOST" "$PUBLIC_HOST"
+
+Si una variable está vacía, NO ejecutes sus copias: esa carpeta no está montada.
+Si el montaje es /app completo o un archivo individual, este anexo no calcula
+su destino: utiliza el Source/Destination exacto del montaje observado.
+
+Aplica este anexo SÓLO después de validar el Compose editado (punto 5 de la guía).
+Si ya habías hecho copias durante un intento anterior, restaura el respaldo antes
+de ensayar otra vez. Una actualización de archivos montados se ve inmediatamente. Para evitar servir
+una mezcla, detén únicamente ShowDeal durante las copias:
+
+  docker stop "$CONTENEDOR"
+
+Ejecuta UNA A UNA sólo las copias del grupo cuya variable tenga valor:
+
+01-onboarding.js -> /app/src/auth/onboarding.js
+
+  test -n "$SRC_HOST" && install -m 644 -- "$PAQUETE/archivos/01-onboarding.js" "$SRC_HOST/auth/onboarding.js"
+
+02-auth.middleware.js -> /app/src/auth/auth.middleware.js
+
+  test -n "$SRC_HOST" && cp -- "$PAQUETE/archivos/02-auth.middleware.js" "$SRC_HOST/auth/auth.middleware.js"
+
+03-auth.service.js -> /app/src/auth/auth.service.js
+
+  test -n "$SRC_HOST" && cp -- "$PAQUETE/archivos/03-auth.service.js" "$SRC_HOST/auth/auth.service.js"
+
+04-auth.routes.js -> /app/src/auth/auth.routes.js
+
+  test -n "$SRC_HOST" && cp -- "$PAQUETE/archivos/04-auth.routes.js" "$SRC_HOST/auth/auth.routes.js"
+
+05-api.js -> /app/public/assets/js/api.js
+
+  test -n "$PUBLIC_HOST" && cp -- "$PAQUETE/archivos/05-api.js" "$PUBLIC_HOST/assets/js/api.js"
+
+06-auth-client.js -> /app/public/assets/js/auth-client.js
+
+  test -n "$PUBLIC_HOST" && cp -- "$PAQUETE/archivos/06-auth-client.js" "$PUBLIC_HOST/assets/js/auth-client.js"
+
+07-guard.js -> /app/public/assets/js/guard.js
+
+  test -n "$PUBLIC_HOST" && cp -- "$PAQUETE/archivos/07-guard.js" "$PUBLIC_HOST/assets/js/guard.js"
+
+08-shell.js -> /app/public/assets/js/shell.js
+
+  test -n "$PUBLIC_HOST" && cp -- "$PAQUETE/archivos/08-shell.js" "$PUBLIC_HOST/assets/js/shell.js"
+
+09-home.js -> /app/public/assets/js/home.js
+
+  test -n "$PUBLIC_HOST" && cp -- "$PAQUETE/archivos/09-home.js" "$PUBLIC_HOST/assets/js/home.js"
+
+10-home.html -> /app/public/home.html
+
+  test -n "$PUBLIC_HOST" && cp -- "$PAQUETE/archivos/10-home.html" "$PUBLIC_HOST/home.html"
+
+11-r_buyer_offer.js -> /app/public/modules/r_buyer_offer/r_buyer_offer.js
+
+  test -n "$PUBLIC_HOST" && cp -- "$PAQUETE/archivos/11-r_buyer_offer.js" "$PUBLIC_HOST/modules/r_buyer_offer/r_buyer_offer.js"
+
+12-crud.routes.js -> /app/src/routes/crud.routes.js
+
+  test -n "$SRC_HOST" && cp -- "$PAQUETE/archivos/12-crud.routes.js" "$SRC_HOST/routes/crud.routes.js"
+
+No uses sudo contra una ruta vacía o distinta de la que devolvió Docker.
+Si falta permiso de escritura, utiliza el acceso autorizado para esas carpetas;
+no cambies permisos de todo el servidor ni uses chmod -R 777.
+
+Después de las copias, continúa en el punto 5 de INSTRUCCIONES_LINUX.txt y activa
+la nueva imagen del mismo servicio. No inicies dos instancias en el mismo puerto.
+
+RESTABLECER LOS ARCHIVOS MONTADOS
+Sólo si actualizaste las carpetas de este anexo y necesitas deshacerlo.
+Detén el contenedor de ShowDeal y ejecuta estas restauraciones una por una:
+
+01-onboarding.js: si no existía antes, puede quedar como archivo adicional sin uso al volver al middleware y servicio anteriores. No hace falta borrarlo.
+
+  test -n "$SRC_HOST" && cp -- "$RESPALDO/src/auth/auth.middleware.js" "$SRC_HOST/auth/auth.middleware.js"
+
+  test -n "$SRC_HOST" && cp -- "$RESPALDO/src/auth/auth.service.js" "$SRC_HOST/auth/auth.service.js"
+
+  test -n "$SRC_HOST" && cp -- "$RESPALDO/src/auth/auth.routes.js" "$SRC_HOST/auth/auth.routes.js"
+
+  test -n "$PUBLIC_HOST" && cp -- "$RESPALDO/public/assets/js/api.js" "$PUBLIC_HOST/assets/js/api.js"
+
+  test -n "$PUBLIC_HOST" && cp -- "$RESPALDO/public/assets/js/auth-client.js" "$PUBLIC_HOST/assets/js/auth-client.js"
+
+  test -n "$PUBLIC_HOST" && cp -- "$RESPALDO/public/assets/js/guard.js" "$PUBLIC_HOST/assets/js/guard.js"
+
+  test -n "$PUBLIC_HOST" && cp -- "$RESPALDO/public/assets/js/shell.js" "$PUBLIC_HOST/assets/js/shell.js"
+
+  test -n "$PUBLIC_HOST" && cp -- "$RESPALDO/public/assets/js/home.js" "$PUBLIC_HOST/assets/js/home.js"
+
+  test -n "$PUBLIC_HOST" && cp -- "$RESPALDO/public/home.html" "$PUBLIC_HOST/home.html"
+
+  test -n "$PUBLIC_HOST" && cp -- "$RESPALDO/public/modules/r_buyer_offer/r_buyer_offer.js" "$PUBLIC_HOST/modules/r_buyer_offer/r_buyer_offer.js"
+
+  test -n "$SRC_HOST" && cp -- "$RESPALDO/src/routes/crud.routes.js" "$SRC_HOST/routes/crud.routes.js"
+
+Después usa la imagen de retorno y el comando de activación del punto 7 de la guía principal.

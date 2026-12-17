@@ -7,6 +7,8 @@ const { isSha256Hash, bcryptHash } = require("./password-migration.service");
 const { setIfNotExistsWithTTL } = require("../utils/redis.client");
 const { parseYmdDate, getLatestCredential, mergeAdditional } = require("../utils/common");
 const { encryptAES, decryptAES } = require("../utils/crypto.utils");
+const { getOnboardingState } = require("./onboarding");
+const { Prisma } = require("@prisma/client");
 
 const OTP_REPLAY_TTL_SECONDS = 60;
 const MAX_FAILED_LOGIN_ATTEMPTS = Number.parseInt(process.env.MAX_FAILED_LOGIN_ATTEMPTS || "3", 10);
@@ -198,10 +200,7 @@ async function registerFailedLoginAttempt(user) {
     },
   });
 
-  await prisma.r_user.update({
-    where: { id_user: user.id_user },
-    data: { additional: nextAdditional },
-  });
+  if (!(await updateAdditionalIfUnchanged(user, nextAdditional))) throw authStateConflict();
 
   return {
     failedAttempts: nextAttempts,
@@ -222,10 +221,7 @@ async function clearFailedLoginState(user) {
     },
   });
 
-  await prisma.r_user.update({
-    where: { id_user: user.id_user },
-    data: { additional: nextAdditional },
-  });
+  if (!(await updateAdditionalIfUnchanged(user, nextAdditional))) throw authStateConflict();
 }
 
 function normalizeUserRecord(row) {
@@ -254,12 +250,8 @@ function buildUserPayload(row) {
   return {
     id_user: user.id_user,
     user: user.login,
-    email: typeof user?.additional?.email === 'string' ? user.additional.email : null,
     name: user.name,
-    id_company: user.id_company,
-    id_role: user.id_role,
-    isAdmin: user.isAdmin || false,
-    isAuctioneer: user.isAuctioneer || false,
+    roleName: user.roleName,
   };
 }
 
@@ -317,9 +309,43 @@ function signJwt(payload) {
   return jwt.sign(payload, secret, { expiresIn });
 }
 
+function signUserSession(user, { stage, amr = ["pwd"] } = {}) {
+  return signJwt({
+    sub: toJwtSafe(user.id_user),
+    login: user.login,
+    companyId: toJwtSafe(user.id_company),
+    roleId: toJwtSafe(user.id_role),
+    roleName: user.roleName,
+    isAdmin: user.isAdmin === true,
+    isAuctioneer: user.isAuctioneer === true,
+    tokenVersion: getTokenVersion(user.additional),
+    amr,
+    ...(stage ? { stage } : {}),
+  });
+}
+
 function signChallenge(payload) {
   const { secret, expiresIn } = getChallengeConfig();
   return jwt.sign(payload, secret, { expiresIn });
+}
+
+function authStateConflict() {
+  const error = new Error("AUTH_STATE_CHANGED");
+  error.status = 409;
+  return error;
+}
+
+async function updateAdditionalIfUnchanged(user, additional, data = {}) {
+  const result = await prisma.r_user.updateMany({
+    where: {
+      id_user: user.id_user,
+      is_active: true,
+      additional: { equals: user.additional == null ? Prisma.AnyNull : user.additional },
+      ...(data.authentication ? { authentication: { equals: user.authentication } } : {}),
+    },
+    data: { ...data, additional },
+  });
+  return result.count === 1;
 }
 
 function verifyChallenge(token) {
@@ -466,7 +492,9 @@ async function login({ user, password }) {
         error: "Password expired",
         code: "PASSWORD_EXPIRED",
         requireChange: true,
-        user: buildUserPayload(dbUser),
+        user: {
+          email: typeof dbUser?.additional?.email === "string" ? dbUser.additional.email : null,
+        },
       };
     }
   }
@@ -474,13 +502,14 @@ async function login({ user, password }) {
   // If OTP is enabled, always require OTP challenge.
   const otp = otpInfo(dbUser.additional);
   const firstLogin = dbUser.additional?.first_login === true;
-  const otpSetupRequired = otp.required === true && otp.enabled !== true;
+  const otpSetupRequired = getOnboardingState(dbUser.additional).otpSetupRequired;
 
   if (otp.enabled) {
     const challengeToken = signChallenge({
       sub: toJwtSafe(dbUser.id_user),
       login: dbUser.login,
       stage: "OTP_REQUIRED",
+      tokenVersion: getTokenVersion(dbUser.additional),
     });
 
     return {
@@ -495,57 +524,9 @@ async function login({ user, password }) {
     };
   }
 
-  // Prepare OTP setup material when user must configure OTP or first-login onboarding needs it.
-  let otpSetupData = null;
-  const effectiveOtpSetupRequired = otpSetupRequired || firstLogin;
-  if ((firstLogin || otpSetupRequired) && !otp.secret) {
-    const secret = authenticator.generateSecret();
-    const label = `ShowDeal:${dbUser.login}`;
-    const otpauthUrl = authenticator.keyuri(dbUser.login, "ShowDeal", secret);
-
-    const nextAdditional = mergeAdditional(dbUser.additional, {
-      otp: {
-        type: "totp",
-        enabled: false,
-        required: otpSetupRequired || firstLogin,
-        secret: encryptOtpSecret(secret),
-        issuer: "ShowDeal",
-        label,
-        otpauth_url: otpauthUrl,
-      },
-    });
-
-    await prisma.r_user.update({
-      where: { id_user: dbUser.id_user },
-      data: { additional: nextAdditional },
-    });
-
-    otpSetupData = { secret, otpauth_url: otpauthUrl, issuer: "ShowDeal", label };
-  } else if (effectiveOtpSetupRequired && otp.secret) {
-    const label = otp.label || `ShowDeal:${dbUser.login}`;
-    const otpauthUrl =
-      typeof dbUser.additional?.otp?.otpauth_url === "string"
-        ? dbUser.additional.otp.otpauth_url
-        : authenticator.keyuri(dbUser.login, otp.issuer || "ShowDeal", otp.secret);
-
-    otpSetupData = {
-      secret: otp.secret,
-      otpauth_url: otpauthUrl,
-      issuer: otp.issuer || "ShowDeal",
-      label,
-    };
-  }
-
-  // Si OTP NO está habilitado -> emite JWT directo
-  const token = signJwt({
-    sub: toJwtSafe(dbUser.id_user),
-    login: dbUser.login,
-    companyId: toJwtSafe(dbUser.id_company),
-    roleId: toJwtSafe(dbUser.id_role),
-    roleName: dbUser.roleName,
-    isAdmin: dbUser.isAdmin === true,
-    isAuctioneer: dbUser.isAuctioneer === true,
-    tokenVersion: getTokenVersion(dbUser.additional),
+  const effectiveOtpSetupRequired = otpSetupRequired;
+  const token = signUserSession(dbUser, {
+    stage: effectiveOtpSetupRequired ? "OTP_SETUP_REQUIRED" : undefined,
   });
 
   return {
@@ -555,7 +536,6 @@ async function login({ user, password }) {
       requireOtp: false,
       firstLogin,
       otpSetupRequired: effectiveOtpSetupRequired,
-      otpSetup: otpSetupData,
       token,
       user: buildUserPayload(dbUser),
     },
@@ -580,6 +560,9 @@ async function verifyOtp({ challengeToken, otp }) {
 
   const u = await findUserById(payload.sub);
   if (!u || u.is_active !== true) return { ok: false, status: 401, error: "Unauthorized" };
+  if (getTokenVersion({ token_version: payload.tokenVersion }) !== getTokenVersion(u.additional)) {
+    return { ok: false, status: 401, error: "OTP_CHALLENGE_REVOKED" };
+  }
 
   const otpCfg = otpInfo(u.additional);
   if (!otpCfg.enabled || !otpCfg.secret) {
@@ -627,42 +610,58 @@ async function verifyOtp({ challengeToken, otp }) {
 }
 
 async function otpSetup({ id_user, issuer = "ShowDeal" }) {
-  // Genera secreto y otpauth_url para QR
+  for (let attempt = 0; attempt < 3; attempt += 1) {
   const u = await findUserById(id_user);
   if (!u || u.is_active !== true) return { ok: false, status: 401, error: "Unauthorized" };
 
-  const secret = authenticator.generateSecret();
-  const label = `${issuer}:${u.login}`;
-  const otpauthUrl = authenticator.keyuri(u.login, issuer, secret);
+  const current = otpInfo(u.additional);
+  if (current.enabled) return { ok: false, status: 409, error: "OTP_ALREADY_ENABLED" };
+  if (u.additional?.otp?.secret && !current.secret) {
+    return { ok: false, status: 503, error: "OTP_SECRET_UNAVAILABLE" };
+  }
+  // Reloading or reopening setup must keep the authenticator's pending key.
+  const secret = current.secret || authenticator.generateSecret();
+  const setupIssuer = current.secret ? current.issuer : issuer;
+  const label = `${setupIssuer}:${u.login}`;
+  const otpauthUrl = authenticator.keyuri(u.login, setupIssuer, secret);
+  const data = { issuer: setupIssuer, label, secret, otpauth_url: otpauthUrl };
+  if (current.secret && current.required &&
+      u.additional.otp.secret.startsWith(OTP_SECRET_PREFIX) &&
+      u.additional.otp.otpauth_url === otpauthUrl) {
+    return { ok: true, status: 200, data };
+  }
 
   const nextAdditional = mergeAdditional(u.additional, {
     otp: {
+      ...(u.additional?.otp || {}),
       type: "totp",
       enabled: false,
+      required: true,
       secret: encryptOtpSecret(secret),
-      issuer,
+      issuer: setupIssuer,
       label,
       otpauth_url: otpauthUrl,
     },
   });
 
-  await prisma.r_user.update({
-    where: { id_user: u.id_user },
-    data: { additional: nextAdditional },
-  });
+  if (!(await updateAdditionalIfUnchanged(u, nextAdditional))) continue;
 
   return {
     ok: true,
     status: 200,
-    data: { issuer, label, secret, otpauth_url: otpauthUrl },
+    data,
   };
+  }
+  return { ok: false, status: 409, error: "OTP_SETUP_CONFLICT" };
 }
 
-async function otpEnable({ id_user, otp }) {
+async function otpEnable({ id_user, otp, issueSession = false }) {
+  for (let attempt = 0; attempt < 3; attempt += 1) {
   const u = await findUserById(id_user);
   if (!u || u.is_active !== true) return { ok: false, status: 401, error: "Unauthorized" };
 
   const otpCfg = otpInfo(u.additional);
+  if (otpCfg.enabled) return { ok: false, status: 409, error: "OTP_ALREADY_ENABLED" };
   const secret = otpCfg.secret;
   if (!secret) return { ok: false, status: 400, error: "No TOTP secret found. Run setup first." };
 
@@ -677,12 +676,18 @@ async function otpEnable({ id_user, otp }) {
     },
   });
 
-  await prisma.r_user.update({
-    where: { id_user: u.id_user },
-    data: { additional: nextAdditional },
-  });
+  const revokedAdditional = bumpTokenVersion(nextAdditional);
+  if (!(await updateAdditionalIfUnchanged(u, revokedAdditional))) continue;
 
-  return { ok: true, status: 200, data: { enabled: true } };
+  return {
+    ok: true, status: 200,
+    data: {
+      enabled: true,
+      ...(issueSession ? { token: signUserSession({ ...u, additional: revokedAdditional }, { amr: ["pwd", "totp"] }) } : {}),
+    },
+  };
+  }
+  return { ok: false, status: 409, error: "OTP_SETUP_CONFLICT" };
 }
 
 async function otpDisable({ id_user }) {
@@ -700,10 +705,9 @@ async function otpDisable({ id_user }) {
 
   const revokedAdditional = bumpTokenVersion(nextAdditional);
 
-  await prisma.r_user.update({
-    where: { id_user: u.id_user },
-    data: { additional: revokedAdditional },
-  });
+  if (!(await updateAdditionalIfUnchanged(u, revokedAdditional))) {
+    return { ok: false, status: 409, error: "AUTH_STATE_CHANGED" };
+  }
 
   return { ok: true, status: 200, data: { enabled: false } };
 }
@@ -723,10 +727,9 @@ async function otpRequire({ id_user }) {
 
   const revokedAdditional = bumpTokenVersion(nextAdditional);
 
-  await prisma.r_user.update({
-    where: { id_user: u.id_user },
-    data: { additional: revokedAdditional },
-  });
+  if (!(await updateAdditionalIfUnchanged(u, revokedAdditional))) {
+    return { ok: false, status: 409, error: "AUTH_STATE_CHANGED" };
+  }
 
   return { ok: true, status: 200, data: { required: true, enabled: false } };
 }
@@ -756,13 +759,10 @@ async function persistPasswordChange({ user, newPassword }) {
 
   const revokedAdditional = bumpTokenVersion(nextAdditional);
 
-  await prisma.r_user.update({
-    where: { id_user: user.id_user },
-    data: {
-      authentication: updatedAuthentication,
-      additional: revokedAdditional,
-    },
-  });
+  if (!(await updateAdditionalIfUnchanged(user, revokedAdditional, { authentication: updatedAuthentication }))) {
+    throw authStateConflict();
+  }
+  return { ...user, additional: revokedAdditional };
 }
 
 async function changePassword({ id_user, currentPassword, newPassword }) {
@@ -785,13 +785,19 @@ async function changePassword({ id_user, currentPassword, newPassword }) {
   return { ok: true, status: 200, data: { passwordChanged: true } };
 }
 
-async function changePasswordForced({ id_user, newPassword }) {
+async function changePasswordForced({ id_user, newPassword, issueSession = false, sessionAmr }) {
   const u = await findUserById(id_user);
   if (!u || u.is_active !== true) return { ok: false, status: 401, error: "Unauthorized" };
 
-  await persistPasswordChange({ user: u, newPassword });
+  const updated = await persistPasswordChange({ user: u, newPassword });
 
-  return { ok: true, status: 200, data: { passwordChanged: true } };
+  return {
+    ok: true, status: 200,
+    data: {
+      passwordChanged: true,
+      ...(issueSession ? { token: signUserSession(updated, { amr: sessionAmr }) } : {}),
+    },
+  };
 }
 
 module.exports = { login, verifyOtp, otpSetup, otpEnable, otpDisable, otpRequire, changePassword, changePasswordForced, verifyPassword, verifyPasswordWithMigration };

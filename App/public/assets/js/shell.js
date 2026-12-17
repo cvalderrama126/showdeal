@@ -1,25 +1,32 @@
 (function () {
-  const SESSION_KEY = "showdeal_session";
   const FIRST_LOGIN_OTP_SETUP_KEY = "showdeal_first_login_otp_setup";
+  let firstLoginOtpSetup = null;
+  let firstLoginModal = null;
+  let otpSubmitting = false;
+  let passwordSubmitting = false;
+  let resolveOnboarding;
+  window.SD_ONBOARDING_PENDING = true;
+  window.SD_ONBOARDING_READY = new Promise((resolve) => { resolveOnboarding = resolve; });
 
   function getSession() {
-    try { return JSON.parse(localStorage.getItem(SESSION_KEY) || "null"); }
-    catch { return null; }
+    return window.SD_API?.getSession?.() || null;
   }
 
-function safeText(id, value) {
-  const el = document.getElementById(id);
-  if (el) el.textContent = value;
-}
+  function safeText(id, value) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = value;
+  }
 
-function paintUser() {
-  const s = getSession();
-  const u = s?.user || {};
+  async function paintUser() {
+    let user = getSession()?.user;
+    if (!user && window.SD_API?.getCurrentUser) {
+      user = await window.SD_API.getCurrentUser();
+    }
 
-  safeText("uiUserName", u.name || u.user || "Usuario");
-  safeText("uiUserLogin", u.user || u.login || u.email || "—");
-  safeText("uiUserRole", u.role || u.roleName || (u.id_role ? `Rol #${u.id_role}` : "Usuario"));
-}
+    safeText("uiUserName", user?.name || user?.user || "Usuario");
+    safeText("uiUserLogin", user?.user || "—");
+    safeText("uiUserRole", user?.roleName || "Usuario");
+  }
 
   function bindLogout() {
     const btn = document.getElementById("logoutBtn"); // usa el mismo ID en todas
@@ -29,77 +36,73 @@ function paintUser() {
       e.preventDefault();
       if (window.sdLogout) return window.sdLogout("/index.html");
 
-      localStorage.removeItem(SESSION_KEY);
+      window.SD_API?.clearSession?.();
       window.location.replace("/index.html");
     });
   }
 
   async function checkFirstLogin() {
-    const params = new URLSearchParams(window.location.search);
-    const firstLogin = params.get("first_login") === "1";
-    const otpSetupRequired = params.get("otp_setup") === "1";
-    if (!firstLogin && !otpSetupRequired) return;
-
-    window.firstLoginContext = {
-      requirePasswordChange: firstLogin,
-      otpSetupRequired,
-    };
-
-    // Remove query param from URL
-    window.history.replaceState({}, document.title, window.location.pathname);
-
-    // Get OTP setup data only when setup is actually pending. After a normal
-    // OTP login verification, first_login may still be true, but OTP is already
-    // enabled and the user should continue with password onboarding only.
-    let otpSetup = getFirstLoginOtpSetup();
-    const needsOtpSetup = otpSetupRequired || !!otpSetup?.secret;
-    if (needsOtpSetup && (!otpSetup?.secret || !otpSetup?.otpauth_url)) {
-      otpSetup = await fetchFirstLoginOtpSetup().catch(() => null);
-      if (otpSetup?.secret && otpSetup?.otpauth_url) {
-        setFirstLoginOtpSetup(otpSetup);
-      }
-    }
-
-    // Show modal
-    setTimeout(() => {
-      const modal = new bootstrap.Modal(document.getElementById("firstLoginModal"), {
-        backdrop: "static",
-        keyboard: false,
-      });
-      modal.show();
-
-      // If OTP setup data available, show OTP section first.
-      if (needsOtpSetup && otpSetup?.secret && otpSetup?.otpauth_url) {
-        showOtpSetupSection(otpSetup);
-      } else {
-        if (window.firstLoginContext?.requirePasswordChange) {
-          document.getElementById("otpSetupSection").style.display = "none";
-          document.getElementById("passwordSection").style.display = "block";
-        } else {
-          document.getElementById("otpSetupSection").style.display = "none";
-          document.getElementById("passwordSection").style.display = "none";
+    setOnboardingPending(true);
+    document.getElementById("otpSetupSection").style.display = "none";
+    document.getElementById("passwordSection").style.display = "none";
+    showOnboardingMessage("Comprobando la configuración de tu cuenta...", false);
+    try {
+      const response = await fetch("/auth/onboarding", { credentials: "include" });
+      const state = await response.json();
+      if (!response.ok || state?.ok !== true) throw new Error(state?.error || "No se pudo comprobar tu cuenta.");
+      window.firstLoginContext = {
+        requirePasswordChange: state.requirePasswordChange === true,
+        otpSetupRequired: state.otpSetupRequired === true,
+      };
+      window.history.replaceState({}, document.title, window.location.pathname);
+      if (!state.otpSetupRequired && !state.requirePasswordChange) {
+        clearFirstLoginOtpSetup();
+        for (const id of ["otpSecret", "otpCode", "newPassword", "confirmPassword"]) {
+          const input = document.getElementById("firstLoginModal").querySelector(`#${id}`);
+          if (input) input.value = "";
         }
+        setOnboardingPending(false);
+        if (firstLoginModal) firstLoginModal.hide();
+        resolveOnboarding();
+        return;
       }
+      firstLoginModal.show();
+      if (state.otpSetupRequired) {
+        firstLoginOtpSetup = await fetchFirstLoginOtpSetup();
+        showOtpSetupSection(firstLoginOtpSetup);
+      } else {
+        showPasswordSection();
+      }
+      showOnboardingMessage("", false);
+    } catch (error) {
+      firstLoginModal.show();
+      showOnboardingMessage(error.message, true);
+    }
+  }
 
-      // Bind form submits
-      const passwordForm = document.getElementById("firstLoginForm");
-      if (passwordForm) {
-        passwordForm.addEventListener("submit", handlePasswordChange);
-      }
+  function setOnboardingPending(pending) {
+    window.SD_ONBOARDING_PENDING = pending;
+    for (const element of [document.querySelector(".sd-menu"), document.getElementById("appContent")]) {
+      if (element) element.inert = pending;
+    }
+  }
 
-      const otpForm = document.getElementById("otpValidationForm");
-      if (otpForm) {
-        bindOtpNormalizer(otpForm.querySelector("#otpCode"));
-        otpForm.addEventListener("submit", handleOtpValidation);
-      }
-
-      const skipBtn = document.getElementById("skipOtpBtn");
-      if (skipBtn) {
-        skipBtn.disabled = window.firstLoginContext?.otpSetupRequired === true;
-        skipBtn.style.display = window.firstLoginContext?.otpSetupRequired === true ? "none" : "inline-block";
-        skipBtn.addEventListener("click", handleSkipOtp);
-      }
-    }, 300);
+  function showOnboardingMessage(message, retry) {
+    const status = document.getElementById("firstLoginStatus");
+    const messages = {
+      "Invalid OTP": "Código inválido. Ingresa el código actual de la cuenta que acabas de agregar al autenticador.",
+      OTP_SECRET_UNAVAILABLE: "No se pudo recuperar la clave OTP. Solicita el restablecimiento de tu configuración.",
+      OTP_ALREADY_ENABLED: "OTP ya está configurado. Cierra sesión e ingresa de nuevo con tu autenticador.",
+      CSRF_TOKEN_INVALID: "La validación de seguridad expiró. Pulsa Reintentar y vuelve a ingresar el código.",
+      OTP_SETUP_CONFLICT: "La configuración cambió en otra sesión. Pulsa Reintentar para recuperar el registro vigente.",
+      AUTH_STATE_CHANGED: "Tu cuenta cambió en otra sesión. Pulsa Reintentar para comprobar su estado antes de continuar.",
+    };
+    if (status) {
+      status.textContent = messages[message] || message;
+      status.hidden = !message;
+      status.className = retry ? "alert alert-danger" : "alert alert-info";
+    }
+    document.getElementById("firstLoginRetry").hidden = !retry;
   }
 
   function showOtpSetupSection(otpSetup) {
@@ -107,18 +110,13 @@ function paintUser() {
     document.getElementById("passwordSection").style.display = "none";
     
     // Set secret value
-    document.getElementById("otpSecret").value = otpSetup.secret;
+    document.getElementById("firstLoginModal").querySelector("#otpSecret").value = otpSetup.secret;
     
     const qrImg = document.getElementById("otpQrCode");
     if (qrImg) {
-      qrImg.src = "/auth/otp/qrcode";
+      qrImg.src = `/auth/otp/qrcode?t=${Date.now()}`;
     }
     
-    // Store data for validation
-    window.currentOtpSetup = {
-      secret: otpSetup.secret,
-      otpauth_url: otpSetup.otpauth_url,
-    };
   }
 
   function normalizeOtpCode(value) {
@@ -140,18 +138,20 @@ function paintUser() {
 
   async function handleOtpValidation(ev) {
     ev.preventDefault();
+    if (otpSubmitting) return;
 
     const codeInput = ev.currentTarget.querySelector("#otpCode");
     const code = normalizeOtpCode(codeInput?.value);
     if (codeInput) codeInput.value = code;
     
     if (!/^\d{6}$/.test(code)) {
-      alert("Ingresa un código de 6 dígitos.");
+      showOnboardingMessage("Ingresa un código de 6 dígitos.", false);
       return;
     }
 
     const btn = ev.target.querySelector('button[type="submit"]');
     if (btn) btn.disabled = true;
+    otpSubmitting = true;
 
     try {
       const resp = await fetch("/auth/otp/enable", {
@@ -166,33 +166,15 @@ function paintUser() {
 
       const data = await resp.json();
 
-      if (!data.ok) {
-        alert(data.error || "Código inválido");
-        if (btn) btn.disabled = false;
-        return;
-      }
-
-      if (window.firstLoginContext?.requirePasswordChange === true) {
-        showPasswordSection();
-      } else {
-        const modal = bootstrap.Modal.getInstance(document.getElementById("firstLoginModal"));
-        if (modal) modal.hide();
-        clearFirstLoginOtpSetup();
-        alert("✅ OTP configurado correctamente. En el próximo inicio de sesión se solicitará tu código OTP.");
-      }
+      if (!resp.ok || data.ok !== true) throw new Error(data.error || "No se pudo validar el código.");
+      clearFirstLoginOtpSetup();
+      await checkFirstLogin();
     } catch (err) {
-      alert("Error: " + err.message);
+      showOnboardingMessage(err.message, ["CSRF_TOKEN_INVALID", "OTP_SETUP_CONFLICT", "AUTH_STATE_CHANGED"].includes(err.message));
+    } finally {
+      otpSubmitting = false;
       if (btn) btn.disabled = false;
     }
-  }
-
-  async function handleSkipOtp(ev) {
-    ev.preventDefault();
-    const confirmed = confirm("¿Omitir la configuración de OTP por ahora? Podrás habilitarlo luego desde tu propia sesión.");
-    if (!confirmed) return;
-
-    // Go directly to password change
-    showPasswordSection();
   }
 
   function showPasswordSection() {
@@ -203,6 +185,7 @@ function paintUser() {
 
   async function handlePasswordChange(ev) {
     ev.preventDefault();
+    if (passwordSubmitting) return;
 
     const password = document.getElementById("newPassword")?.value || "";
     const confirm = document.getElementById("confirmPassword")?.value || "";
@@ -219,6 +202,7 @@ function paintUser() {
 
     const btn = ev.target.querySelector('button[type="submit"]');
     if (btn) btn.disabled = true;
+    passwordSubmitting = true;
 
     try {
       const resp = await fetch("/auth/password/setup-first-login", {
@@ -233,49 +217,56 @@ function paintUser() {
 
       const data = await resp.json();
 
-      if (!data.ok) {
-        alert(data.error || "Error al cambiar contraseña");
-        if (btn) btn.disabled = false;
-        return;
-      }
-
-      // Close modal
-      const modal = bootstrap.Modal.getInstance(document.getElementById("firstLoginModal"));
-      if (modal) modal.hide();
-
-      clearFirstLoginOtpSetup();
-
-      alert("✅ ¡Bienvenido a ShowDeal!\n\nTu cuenta está configurada correctamente.");
+      if (!resp.ok || data.ok !== true) throw new Error(data.error || "No se pudo cambiar la contraseña.");
+      await checkFirstLogin();
     } catch (err) {
-      alert("Error: " + err.message);
+      showOnboardingMessage(err.message, ["CSRF_TOKEN_INVALID", "OTP_SETUP_CONFLICT", "AUTH_STATE_CHANGED"].includes(err.message));
+    } finally {
+      passwordSubmitting = false;
       if (btn) btn.disabled = false;
     }
   }
 
   document.addEventListener("DOMContentLoaded", function () {
-    paintUser();
+    paintUser().catch((error) => {
+      console.warn("Could not load the current user profile.", error);
+    });
     bindLogout();
+    const element = document.getElementById("firstLoginModal");
+    if (!element) {
+      setOnboardingPending(false);
+      resolveOnboarding();
+      return;
+    }
+    firstLoginModal = new bootstrap.Modal(element, { backdrop: "static", keyboard: false });
+    element.addEventListener("hide.bs.modal", (event) => {
+      if (window.SD_ONBOARDING_PENDING) event.preventDefault();
+    });
+    document.getElementById("firstLoginForm").addEventListener("submit", handlePasswordChange);
+    const otpForm = document.getElementById("otpValidationForm");
+    bindOtpNormalizer(otpForm.querySelector("#otpCode"));
+    otpForm.addEventListener("submit", handleOtpValidation);
+    document.getElementById("firstLoginRetry").addEventListener("click", checkFirstLogin);
+    document.getElementById("firstLoginLogout").addEventListener("click", async () => {
+      if (window.sdLogout) return window.sdLogout("/index.html");
+      await fetch("/auth/logout", { method: "POST", credentials: "include" });
+      window.location.replace("/index.html");
+    });
+    document.getElementById("copySecretBtn").addEventListener("click", async () => {
+      const input = element.querySelector("#otpSecret");
+      try {
+        await navigator.clipboard.writeText(input.value);
+      } catch {
+        input.select();
+        showOnboardingMessage("Selecciona y copia la clave para agregarla a tu autenticador.", false);
+      }
+    });
     checkFirstLogin();
   });
 
-  function getFirstLoginOtpSetup() {
-    try {
-      return JSON.parse(sessionStorage.getItem(FIRST_LOGIN_OTP_SETUP_KEY) || "null");
-    } catch {
-      return null;
-    }
-  }
-
   function clearFirstLoginOtpSetup() {
+    firstLoginOtpSetup = null;
     sessionStorage.removeItem(FIRST_LOGIN_OTP_SETUP_KEY);
-  }
-
-  function setFirstLoginOtpSetup(payload) {
-    try {
-      sessionStorage.setItem(FIRST_LOGIN_OTP_SETUP_KEY, JSON.stringify(payload || null));
-    } catch {
-      // Ignore storage write errors in restricted browser contexts.
-    }
   }
 
   async function fetchFirstLoginOtpSetup() {
@@ -290,16 +281,13 @@ function paintUser() {
     });
 
     const payload = await response.json().catch(() => ({}));
-    if (!response.ok || payload?.ok !== true) return null;
+    if (!response.ok || payload?.ok !== true) throw new Error(payload?.error || "No se pudo preparar OTP.");
 
     const data = payload || {};
-    if (!data?.secret || !data?.otpauth_url) return null;
+    if (!data?.secret) throw new Error("No se recibió la clave de configuración OTP.");
 
     return {
       secret: String(data.secret),
-      otpauth_url: String(data.otpauth_url),
-      issuer: data.issuer,
-      label: data.label,
     };
   }
 

@@ -1,5 +1,3 @@
-console.log("[GUARD] loaded on:", location.pathname);
-
 (function () {
   const LOGIN_URL = "/index.html";
 
@@ -11,45 +9,20 @@ console.log("[GUARD] loaded on:", location.pathname);
     } catch {}
   }
 
-  function clearSession() {
-    if (window.SD_API?.clearSession) {
-      window.SD_API.clearSession();
-      return;
-    }
-    localStorage.removeItem("showdeal_session");
-  }
-
   function kick(reason, extra) {
-    console.warn("[GUARD] KICK:", reason, extra || "");
     setKickReason(reason, extra);
 
-    // ✅ cortar loop: borrar sesión SIEMPRE
-    try { clearSession(); } catch {}
+    window.SD_API?.clearSession();
 
-    // redirigir
     window.location.replace(LOGIN_URL + "?kick=1");
   }
 
   async function verifyWithBackend() {
-    const controller = new AbortController();
-    const t = setTimeout(() => controller.abort(), 5000);
-
     try {
-      const resp = await fetch("/auth/me", {
-        credentials: "include",
-        signal: controller.signal
-      });
-
-      const text = await resp.text().catch(() => "");
-      console.log("[GUARD] /auth/me status:", resp.status);
-      console.log("[GUARD] /auth/me body:", text);
-
-      return resp.ok;
-    } catch (e) {
-      console.warn("[GUARD] fetch error:", e);
+      return !!(await window.SD_API?.getCurrentUser());
+    } catch (error) {
+      console.warn("Could not verify the current session.", error);
       return false;
-    } finally {
-      clearTimeout(t);
     }
   }
 
@@ -60,7 +33,6 @@ console.log("[GUARD] loaded on:", location.pathname);
     const ok = await verifyWithBackend();
     if (!ok) return kick("BACKEND_REJECTED_TOKEN");
 
-    console.log("[GUARD] ✅ OK");
   }
 
   document.addEventListener("DOMContentLoaded", guard);

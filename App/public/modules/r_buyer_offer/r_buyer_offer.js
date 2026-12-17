@@ -166,7 +166,7 @@ async function init_r_buyer_offer() {
                 class="form-control form-control-sm"
                 style="max-width:130px;"
                 id="buyerBidInput_${escapeHtml(row.id_asset)}"
-                value="${escapeHtml(Number(row.current_offer || 0).toFixed(2))}"
+                value=""
                 ${row.can_bid ? "" : "disabled"}
               >
               <button

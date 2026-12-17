@@ -1,0 +1,126 @@
+SHOWDEAL - SEGUNDA REVISIÓN DEL PARCHE DE OFERTAS Y OTP (R2)
+Fecha: 16/12/2026. Reemplaza la entrega anterior; no mezclar sus archivos.
+
+RESULTADO
+Se revisaron el código, las dependencias entre archivos y el procedimiento de
+aplicación manual. Se corrigieron brechas adicionales y se verificaron los 12
+archivos del paquete sobre una copia limpia del commit de referencia.
+No se detectaron regresiones en los recorridos comprobados. Esta conclusión no
+equivale a certificar toda la plataforma ni su instalación real de producción.
+
+BASE Y ALCANCE
+Repositorio: ShowDeal.
+Commit de referencia: a065e6ba4603043f69de027829fe1e6d8cfe2043.
+Los archivos son correcciones de la copia de trabajo; no representan un nuevo
+commit integrado ni una imagen Docker ya desplegada. El manifiesto identifica
+cada destino y sus hashes: versión base, entrega anterior y versión R2.
+Sólo se entregan 12 archivos de aplicación. Las pruebas y sus ajustes de mocks
+quedan en el repositorio; no deben copiarse a la imagen de producción.
+
+HALLAZGOS Y SOLUCIÓN
+1. Ofertas: los campos de importe comienzan vacíos en subasta en vivo y sobre
+   cerrado, también al actualizar y cambiar de lote. La oferta actual y la propia
+   se muestran por separado; nunca se convierten en una oferta nueva prellenada.
+   Un importe vacío, cero o negativo no registra una oferta. Se conservan el
+   bloqueo del sobre cerrado ya presentado y el importe escrito por el comprador.
+2. OTP obligatorio: bloquear sólo el cierre de un modal no protege las rutas.
+   El servidor y la interfaz bloquean los módulos mientras el alta obligatoria
+   esté pendiente, incluso al recargar y con una sesión anterior. El cambio de
+   contraseña inicial continúa después del alta OTP. Salir cierra la sesión.
+3. Registro OTP: reabrir o consultar el QR no cambia la clave pendiente. Se
+   conserva cifrada, se valida el código real y se renueva la cookie de sesión.
+   Se preservan los ceros iniciales del código. Un error mantiene el bloqueo.
+4. Concurrencia: configuraciones simultáneas podían guardar claves distintas o
+   sobrescribir una activación. Se añaden escrituras condicionales sobre el
+   estado leído, relectura y reintento acotado. Otros cambios de autenticación
+   no pueden revertir una activación concurrente con un snapshot antiguo. Un
+   conflicto no conciliable responde 409 y exige repetir la operación.
+5. Sesiones y permisos: un desafío OTP no sirve como sesión completa aunque
+   coincidan las claves de firma. Un desafío revocado se rechaza. Un usuario
+   regular no puede desactivar o restablecer su OTP por una ruta alternativa;
+   esas acciones quedan reservadas al administrador ya autorizado.
+6. CSRF: renovar un token en otra pestaña podía dejar formularios bloqueados.
+   Se conserva una cookie válida y el cliente comparte lecturas concurrentes.
+   Sólo se reintenta una vez un rechazo explícito CSRF antes de ejecutar la
+   operación. No se reenvían ofertas por errores 500, timeout o resultado incierto.
+   Cerrar sesión invalida una lectura pendiente; hidratar el perfil no la cancela.
+7. Integridad de la entrega: el ensayo limpio mostró que también hacía falta
+   crud.routes.js. Se añade como archivo 12, con el alcance de comprador, rechazo
+   de empresa ausente/inválida y ocultación de ofertas rivales en sobre cerrado.
+   Conserva los filtros de trazabilidad existentes en la copia de trabajo.
+
+VALIDACIÓN EJECUTADA
+A. Copia de trabajo: 24 suites, 291 pruebas aprobadas, 0 fallidas.
+   Base de datos simulada/controlada para esta suite. No acredita por sí sola
+   persistencia real ni ejecución visual en un navegador de producción.
+B. Commit base limpio + exactamente los 12 archivos entregados: 24 suites,
+   290 pruebas aprobadas, 0 fallidas y 1 caso omitido explícitamente.
+   El caso omitido exige HSTS por defecto en app.js: ese archivo del commit base
+   no tiene ese comportamiento y no se modifica ni entrega en este parche.
+   No se presenta como una regresión introducida ni como una corrección realizada.
+C. PostgreSQL 17 y Prisma 6.19.3 reales: 14/14 escenarios aprobados, sin mocks de
+   base de datos para auth.service.js. Incluyen SQL NULL, JSON null, doce altas
+   simultáneas, ocho activaciones simultáneas, conflictos y conservación de otros
+   campos. El hash del servicio probado coincide con el archivo entregado.
+   Se utilizó un clúster nuevo aislado en localhost:64338, con datos ficticios;
+   quedó detenido al terminar. No se tocó una base operativa.
+D. JavaScript: comprobación de sintaxis de los 11 archivos JS entregados.
+   Los tests de interfaz ejecutan los JS reales con DOM/respuestas controlados;
+   no sustituyen el recorrido final con navegador y configuración del servidor.
+E. Paquete: comparación byte a byte con fuentes, hashes SHA-256, destinos y
+   comandos individuales, sintaxis Bash, integridad y contenido del ZIP.
+   verificar-imagen.js se comprueba con archivos correctos y alterados: permite
+   los primeros y rechaza una base desconocida o una copia final diferente.
+
+RECORRIDOS DE REGRESIÓN COMPROBADOS
+- Inicio de sesión, desafío OTP, cookies HttpOnly/Secure, CSRF y QR local.
+- Código incorrecto/correcto, recarga, bloqueo del modal y módulos, cambio de
+  contraseña inicial, revocación y siguiente acceso con OTP.
+- Perfiles Administrador, Comprador y Auditor: menús, denegación de permisos y
+  alcance; lectura/alta/edición de activos con conexiones de empresa controladas.
+- Lotes invitados, alcance alternativo por empresa y denegación de un lote ajeno.
+- Ofertas: importe escrito una sola vez, input vacío, valores inválidos,
+  protección del sobre cerrado y rechazo de empresa ausente, cero o inválida.
+- CSRF: dos pestañas, formularios JSON/FormData, concurrencia, errores y prevención
+  de duplicación de operaciones tras timeout o fallo del servidor.
+Los resultados por nombre de caso están en la carpeta evidencia/.
+
+INSTRUCTIVO REVISADO
+INSTRUCCIONES_LINUX.txt contiene cada reemplazo y su comando Linux por separado.
+Se prepara una imagen desde la imagen local actual y el código realmente en uso;
+no se necesita descargar dependencias. El temporal nunca inicia la aplicación.
+La guía verifica versiones ANTES de reemplazar, y los 12 hashes dentro de la nueva
+imagen ANTES de activarla. Una versión desconocida obliga a conciliar diferencias.
+Se conserva el proyecto Compose, su directorio y sus parámetros originales; se
+valida la configuración antes y después de editarla. Sólo se recrea ShowDeal.
+Se explican los montajes de código, su orden de actualización y restauración,
+los respaldos de configuración, la persistencia de la clave de cifrado OTP,
+la comprobación de DB mediante /health/ready y la vuelta atrás archivo por archivo.
+
+EFECTOS ESPERADOS Y LÍMITES
+- Las cuentas con alta OTP obligatoria pendiente deben completarla; éste es un
+  cambio intencional. Las cuentas ya configuradas conservan su recorrido normal.
+- Habilitar OTP o cambiar contraseña invalida sesiones anteriores según su versión
+  de token; no se debe confundir una sesión revocada con pérdida de permisos.
+- Sólo el administrador autorizado puede exigir/restablecer o desactivar OTP.
+- El parche no ejecuta migraciones ni cambia el esquema. Las pruebas reales de
+  persistencia de esta revisión corresponden al servicio OTP, no a todos los CRUD.
+- El servicio separado de recuperación de contraseña por correo no se modifica;
+  no se certifican envío SMTP ni revocación de sesiones mediante ese servicio.
+- No se ejecutaron performance.test.js ni e2e.critical-flows.test.js: no forman
+  parte del ensayo aislado; el segundo apunta a un servicio localhost externo.
+- Docker local no dispone de un daemon accesible. No se ejecutaron docker cp,
+  commit ni la recreación de una imagen real. Los comandos se revisaron y se
+  analizaron con Bash; ese análisis no equivale a un despliegue ejecutado.
+- No hubo acceso ni cambios en producción. El hash de su código, permisos de
+  archivos, dependencias, clave OTP, reloj, proxy y variables deben verificarse
+  siguiendo la guía. Debe mantenerse HTTPS para las cookies Secure en producción.
+- La vuelta atrás restaura código y configuración compatible, pero no deshace
+  OTP o contraseñas guardados por usuarios. Debe conservarse la misma clave OTP.
+
+DOCUMENTOS QUE SE USAN
+1. INSTRUCCIONES_LINUX.txt: procedimiento principal y comandos individuales.
+2. SI_EL_CODIGO_ESTA_MONTADO.txt: sólo para carpetas de código montadas.
+3. CONFIGURACION_OTP_SI_FALTA_CLAVE.txt: comprobar/conservar la clave persistente.
+4. manifiesto.json y SHA256SUMS: rutas y comprobación de integridad.
+5. evidencia/: resultados resumidos de los ensayos, sin datos operativos.

@@ -22,6 +22,7 @@ process.env.JWT_CHALLENGE_SECRET = process.env.JWT_CHALLENGE_SECRET || 'test-jwt
 // ─────────────────────────────────────────────────────────────────────────────
 if (process.env.MOCK_PRISMA === '1') {
   jest.mock('@prisma/client', () => {
+    const actual = jest.requireActual('@prisma/client');
     const MODELS = [
       'r_access', 'r_asset', 'r_attach', 'r_auction', 'r_bid',
       'r_company', 'r_connection', 'r_event', 'r_invitation', 'r_log',
@@ -64,7 +65,7 @@ if (process.env.MOCK_PRISMA === '1') {
       }
     }
 
-    return { PrismaClient, Prisma: { PrismaClientKnownRequestError: class {} } };
+    return { ...actual, PrismaClient };
   });
 }
 

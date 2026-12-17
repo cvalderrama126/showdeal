@@ -1,0 +1,452 @@
+SHOWDEAL - PARCHE MANUAL DE OFERTAS Y OTP
+Fecha: 16/12/2026 - SEGUNDA REVISIÓN (R2)
+Sustituye el paquete anterior. No mezcles archivos de ambas entregas.
+
+QUÉ RECIBES
+12 archivos completos, en la carpeta archivos/. El apartado 3 identifica cada
+archivo por separado, su destino exacto y su comando Linux individual.
+No son fragmentos para pegar dentro del código. Se reemplaza el archivo completo.
+Instala los 12 juntos: la interfaz y la autenticación dependen entre sí.
+
+CÓMO SE APLICA
+Se crea un contenedor TEMPORAL, detenido, con la misma imagen del actual.
+Se conservan copias de /app/src y /app/public que está usando producción.
+Se copian los 12 archivos uno a uno al temporal y se guarda una imagen nueva.
+Sólo al final se cambia la imagen del servicio ShowDeal y se recrea ese servicio.
+Así no dependes de escribir en la raíz de un contenedor de producción de sólo
+lectura, y los cambios quedan guardados en una imagen para futuras recreaciones.
+El contenedor temporal nunca se inicia: no ejecuta la aplicación ni se conecta a DB.
+No se necesitan Internet, npm install, migraciones ni cambios en Nginx.
+
+Ejecuta cada comando por separado, en la misma terminal Bash de Ubuntu.
+Si Docker exige privilegios, usa una terminal autorizada para Docker.
+Si un comando falla, no avances al cambio de la imagen del servicio.
+
+1. IDENTIFICAR EL CONTENEDOR Y PREPARAR LAS VARIABLES
+
+Copia la carpeta completa al servidor. Abre una terminal dentro de la carpeta
+ShowDeal_parche_ofertas_OTP_2026-12-16_R2. Estos dos archivos deben aparecer:
+
+  ls INSTRUCCIONES_LINUX.txt SHA256SUMS
+
+Comprueba la copia del paquete:
+
+  sha256sum -c SHA256SUMS
+
+Identifica el contenedor de ShowDeal, no el de PostgreSQL, Redis o Nginx:
+
+  docker ps --format 'table {{.Names}}\t{{.Image}}\t{{.Status}}'
+
+El repositorio usa showdeal-api-prod en Compose de producción y showdeal-api en
+otros Compose. Cambia el siguiente nombre por el que aparezca en TU servidor:
+
+  CONTENEDOR=showdeal-api-prod
+
+Guarda la ruta de esta carpeta:
+
+  PAQUETE="$PWD"
+
+Comprueba que el contenedor contiene la aplicación en la ruta esperada:
+
+  docker exec "$CONTENEDOR" test -f /app/src/auth/auth.service.js
+
+  docker exec "$CONTENEDOR" test -f /app/public/home.html
+
+Si uno falla, esta guía no coincide con la distribución del contenedor: no copies
+archivos a otra ruta supuesta. El Dockerfile del repositorio utiliza /app.
+
+Comprueba cambios hechos directamente en el contenedor:
+
+  docker diff "$CONTENEDOR"
+
+Si hay borrados (D) en src/public, las copias por fusión no los reproducen.
+Si hay cambios de dependencias, prisma o configuración fuera de src/public,
+reconcilia y respalda esos cambios antes de seguir: no están incluidos en las
+dos copias de código. En particular, no se conserva automáticamente /app/.env.
+
+Identifica los montajes de código:
+
+  docker inspect --format '{{range .Mounts}}{{println .Destination "<-" .Source}}{{end}}' "$CONTENEDOR"
+
+Si ves /app/src o /app/public montados desde el servidor, lee también
+SI_EL_CODIGO_ESTA_MONTADO.txt: ese código montado tiene prioridad sobre la imagen.
+Si se monta /app completo o archivos individuales, identifica primero las rutas
+reales: no uses las variables del anexo para destinos diferentes.
+
+Define los nombres de las imágenes y del contenedor temporal:
+
+  IMAGEN_BASE=$(docker inspect --format '{{.Image}}' "$CONTENEDOR")
+
+  IMAGEN_RESPALDO=showdeal-api:antes-parche-otp-ofertas-20261216-r2
+
+  IMAGEN_NUEVA=showdeal-api:parche-otp-ofertas-20261216-r2
+
+  TEMPORAL=showdeal-parche-otp-20261216-r2
+
+  RESPALDO="$PAQUETE/respaldo-$(date +%Y%m%d-%H%M%S)"
+
+  mkdir -m 700 -p "$RESPALDO"
+
+  printf '%s\n' "$IMAGEN_BASE" > "$RESPALDO/imagen-base.txt"
+
+Si ya existen esas etiquetas o el temporal por un ensayo anterior, utiliza otro
+sufijo en las tres variables; no borres ni sobrescribas un respaldo anterior.
+
+Comprueba la clave de cifrado OTP SIN mostrar su valor:
+
+  docker exec -w /app "$CONTENEDOR" node -r dotenv/config -e 'console.log(process.env.OTP_ENCRYPTION_KEY ? "OTP_ENCRYPTION_KEY: configurada" : "OTP_ENCRYPTION_KEY: FALTA")'
+
+Comprueba también si está presente en el entorno de Docker, sin cargar /app/.env:
+
+  docker exec -w /app "$CONTENEDOR" node -e 'console.log(process.env.OTP_ENCRYPTION_KEY ? "OTP_ENCRYPTION_KEY: EN ENTORNO" : "OTP_ENCRYPTION_KEY: NO ESTA EN ENTORNO")'
+
+Una clave que sólo esté en /app/.env dentro de la capa del contenedor puede
+perderse al recrearlo. Incluso si dice configurada, antes de activar comprueba
+que el mismo valor se suministra desde el entorno/archivo protegido del despliegue
+o desde un montaje persistente. Sigue CONFIGURACION_OTP_SI_FALTA_CLAVE.txt.
+No regeneres una clave ya usada para cifrar autenticadores.
+
+2. RESPALDAR EL CÓDIGO ACTUAL Y CREAR EL TEMPORAL
+
+Cada copia incluye el código que realmente usa el contenedor, incluidos los
+montajes que pudiera tener. No copia la DB ni los volúmenes de evidencias.
+
+  docker cp "$CONTENEDOR:/app/src" "$RESPALDO/src"
+
+  docker cp "$CONTENEDOR:/app/public" "$RESPALDO/public"
+
+Crea el temporal usando la imagen local del contenedor actual. No lo inicies:
+
+  docker create --pull=never --network none --name "$TEMPORAL" "$IMAGEN_BASE"
+
+Copia el código respaldado al temporal para conservar también correcciones
+anteriores hechas directamente en el contenedor o en sus montajes:
+
+  docker cp "$RESPALDO/src/." "$TEMPORAL:/app/src"
+
+  docker cp "$RESPALDO/public/." "$TEMPORAL:/app/public"
+
+Guarda la imagen de retorno antes de aplicar el parche:
+
+  docker commit "$TEMPORAL" "$IMAGEN_RESPALDO"
+
+Comprueba que los archivos a reemplazar son versiones conocidas:
+
+  docker run --rm --pull=never --network none --mount "type=bind,src=$PAQUETE,dst=/parche,readonly" --entrypoint node "$IMAGEN_RESPALDO" /parche/verificar-imagen.js --base
+
+Si el usuario del contenedor no puede leer /parche, habilita sólo la lectura del
+paquete y el acceso a sus dos directorios (no cambies el directorio RESPALDO):
+
+  chmod 755 "$PAQUETE" "$PAQUETE/archivos"
+
+  chmod 644 "$PAQUETE/verificar-imagen.js" "$PAQUETE/manifiesto.json"
+
+Repite la comprobación después de resolver los permisos.
+Debe indicar BASE COMPATIBLE. Si hay DIFIERE/FALTA, no apliques archivos completos
+sobre esas versiones sin conciliar sus diferencias. La comprobación acepta el
+commit base, el paquete anterior o esta R2; no modifica la imagen.
+
+3. COPIAR CADA ARCHIVO, UNO POR UNO
+
+Estos comandos escriben en el TEMPORAL. No reinicies producción entre archivos.
+Los nombres 01-, 02-, etc. sólo organizan el paquete; el destino utiliza el
+nombre real que Node o el navegador necesitan.
+
+01. 01-onboarding.js
+    Archivo entregado: archivos/01-onboarding.js
+    Archivo en Docker: /app/src/auth/onboarding.js
+    Función: NUEVO. Política compartida que identifica el registro OTP pendiente.
+
+  docker cp "$PAQUETE/archivos/01-onboarding.js" "$TEMPORAL:/app/src/auth/onboarding.js"
+
+02. 02-auth.middleware.js
+    Archivo entregado: archivos/02-auth.middleware.js
+    Archivo en Docker: /app/src/auth/auth.middleware.js
+    Función: Bloquea los módulos y las rutas no permitidas mientras el OTP está pendiente.
+
+  docker cp "$PAQUETE/archivos/02-auth.middleware.js" "$TEMPORAL:/app/src/auth/auth.middleware.js"
+
+03. 03-auth.service.js
+    Archivo entregado: archivos/03-auth.service.js
+    Archivo en Docker: /app/src/auth/auth.service.js
+    Función: Conserva el secreto pendiente, valida el código y renueva las sesiones al completar el registro.
+
+  docker cp "$PAQUETE/archivos/03-auth.service.js" "$TEMPORAL:/app/src/auth/auth.service.js"
+
+04. 04-auth.routes.js
+    Archivo entregado: archivos/04-auth.routes.js
+    Archivo en Docker: /app/src/auth/auth.routes.js
+    Función: Conecta el registro, QR, validación, estado de la cuenta y cookies de sesión.
+
+  docker cp "$PAQUETE/archivos/04-auth.routes.js" "$TEMPORAL:/app/src/auth/auth.routes.js"
+
+05. 05-api.js
+    Archivo entregado: archivos/05-api.js
+    Archivo en Docker: /app/public/assets/js/api.js
+    Función: Cliente compatible con las cookies, CSRF y consulta de la sesión de este parche.
+
+  docker cp "$PAQUETE/archivos/05-api.js" "$TEMPORAL:/app/public/assets/js/api.js"
+
+06. 06-auth-client.js
+    Archivo entregado: archivos/06-auth-client.js
+    Archivo en Docker: /app/public/assets/js/auth-client.js
+    Función: Inicio de sesión y verificación OTP compatibles con el servidor corregido.
+
+  docker cp "$PAQUETE/archivos/06-auth-client.js" "$TEMPORAL:/app/public/assets/js/auth-client.js"
+
+07. 07-guard.js
+    Archivo entregado: archivos/07-guard.js
+    Archivo en Docker: /app/public/assets/js/guard.js
+    Función: Comprueba la sesión con el servidor y evita usar datos de autenticación antiguos del navegador.
+
+  docker cp "$PAQUETE/archivos/07-guard.js" "$TEMPORAL:/app/public/assets/js/guard.js"
+
+08. 08-shell.js
+    Archivo entregado: archivos/08-shell.js
+    Archivo en Docker: /app/public/assets/js/shell.js
+    Función: Mantiene obligatorio el registro, recupera su estado del servidor y muestra los errores.
+
+  docker cp "$PAQUETE/archivos/08-shell.js" "$TEMPORAL:/app/public/assets/js/shell.js"
+
+09. 09-home.js
+    Archivo entregado: archivos/09-home.js
+    Archivo en Docker: /app/public/assets/js/home.js
+    Función: Espera la configuración obligatoria antes de cargar módulos.
+
+  docker cp "$PAQUETE/archivos/09-home.js" "$TEMPORAL:/app/public/assets/js/home.js"
+
+10. 10-home.html
+    Archivo entregado: archivos/10-home.html
+    Archivo en Docker: /app/public/home.html
+    Función: Ventana obligatoria, sin Configurar después, con estado, Reintentar y Salir.
+
+  docker cp "$PAQUETE/archivos/10-home.html" "$TEMPORAL:/app/public/home.html"
+
+11. 11-r_buyer_offer.js
+    Archivo entregado: archivos/11-r_buyer_offer.js
+    Archivo en Docker: /app/public/modules/r_buyer_offer/r_buyer_offer.js
+    Función: Los campos para una oferta nueva comienzan vacíos tanto en vivo como en sobre cerrado.
+
+  docker cp "$PAQUETE/archivos/11-r_buyer_offer.js" "$TEMPORAL:/app/public/modules/r_buyer_offer/r_buyer_offer.js"
+
+12. 12-crud.routes.js
+    Archivo entregado: archivos/12-crud.routes.js
+    Archivo en Docker: /app/src/routes/crud.routes.js
+    Función: Capa API de ofertas: autorización del comprador y ocultación del importe de otras ofertas en sobre cerrado. Conserva los filtros de trazabilidad de la copia de trabajo.
+
+  docker cp "$PAQUETE/archivos/12-crud.routes.js" "$TEMPORAL:/app/src/routes/crud.routes.js"
+
+4. GUARDAR Y COMPROBAR LA IMAGEN CORREGIDA
+
+Después de copiar los 12 archivos:
+
+  docker commit "$TEMPORAL" "$IMAGEN_NUEVA"
+
+Verifica los 12 hashes de destino dentro de la imagen, antes de activarla:
+
+  docker run --rm --pull=never --network none --mount "type=bind,src=$PAQUETE,dst=/parche,readonly" --entrypoint node "$IMAGEN_NUEVA" /parche/verificar-imagen.js
+
+Debe indicar LOS 12 ARCHIVOS COINCIDEN CON EL PARCHE. node --check por sí solo
+no detecta que hayas copiado una versión equivocada. No avances si hay diferencias.
+
+Comprueba las dependencias ya existentes, sin instalar ni descargar nada:
+
+  docker run --rm --pull=never --network none --entrypoint node "$IMAGEN_NUEVA" -e '["@prisma/client","dotenv","qrcode","otplib","jsonwebtoken","bcryptjs","cookie-parser","zod","express-rate-limit"].forEach(m => require.resolve(m)); if(!require("@prisma/client").Prisma.AnyNull || typeof fetch!=="function")throw Error("Runtime o cliente Prisma incompatible"); console.log("Dependencias presentes")'
+
+Comprueba la sintaxis de cada JavaScript, uno por uno. Cada comando inicia sólo
+Node para analizar un archivo; no inicia ShowDeal ni se conecta a DB.
+Si termina sin salida y sin error, la sintaxis de ese archivo es válida.
+
+  docker run --rm --pull=never --network none --entrypoint node "$IMAGEN_NUEVA" --check /app/src/auth/onboarding.js
+
+  docker run --rm --pull=never --network none --entrypoint node "$IMAGEN_NUEVA" --check /app/src/auth/auth.middleware.js
+
+  docker run --rm --pull=never --network none --entrypoint node "$IMAGEN_NUEVA" --check /app/src/auth/auth.service.js
+
+  docker run --rm --pull=never --network none --entrypoint node "$IMAGEN_NUEVA" --check /app/src/auth/auth.routes.js
+
+  docker run --rm --pull=never --network none --entrypoint node "$IMAGEN_NUEVA" --check /app/public/assets/js/api.js
+
+  docker run --rm --pull=never --network none --entrypoint node "$IMAGEN_NUEVA" --check /app/public/assets/js/auth-client.js
+
+  docker run --rm --pull=never --network none --entrypoint node "$IMAGEN_NUEVA" --check /app/public/assets/js/guard.js
+
+  docker run --rm --pull=never --network none --entrypoint node "$IMAGEN_NUEVA" --check /app/public/assets/js/shell.js
+
+  docker run --rm --pull=never --network none --entrypoint node "$IMAGEN_NUEVA" --check /app/public/assets/js/home.js
+
+  docker run --rm --pull=never --network none --entrypoint node "$IMAGEN_NUEVA" --check /app/public/modules/r_buyer_offer/r_buyer_offer.js
+
+  docker run --rm --pull=never --network none --entrypoint node "$IMAGEN_NUEVA" --check /app/src/routes/crud.routes.js
+
+Comprueba por separado el HTML:
+
+  docker run --rm --pull=never --network none --entrypoint grep "$IMAGEN_NUEVA" -n firstLoginStatus /app/public/home.html
+
+Debe mostrar la línea con id="firstLoginStatus".
+Hasta aquí, el contenedor de producción sigue usando su código anterior.
+
+5. ACTIVAR ÚNICAMENTE EN EL SERVICIO SHOWDEAL
+
+Primero consulta la información del despliegue actual:
+
+  docker inspect --format '{{index .Config.Labels "com.docker.compose.service"}}' "$CONTENEDOR"
+
+  docker inspect --format '{{index .Config.Labels "com.docker.compose.project.working_dir"}}' "$CONTENEDOR"
+
+  docker inspect --format '{{index .Config.Labels "com.docker.compose.project.config_files"}}' "$CONTENEDOR"
+
+Usa el servicio y el archivo Compose que indiquen esas consultas. El servicio
+del repositorio puede ser showdeal-api o app. No es lo mismo que container_name.
+No copies un Compose genérico del paquete sobre el que ya funciona.
+
+Guarda la identidad del proyecto real y su directorio:
+
+  PROYECTO=$(docker inspect --format '{{index .Config.Labels "com.docker.compose.project"}}' "$CONTENEDOR")
+
+  DIRECTORIO_STACK=$(docker inspect --format '{{index .Config.Labels "com.docker.compose.project.working_dir"}}' "$CONTENEDOR")
+
+  printf 'PROYECTO=%s\nDIRECTORIO_STACK=%s\n' "$PROYECTO" "$DIRECTORIO_STACK"
+
+Ambos deben tener el mismo valor que el despliegue actual. No inventes un nombre
+de proyecto: eso puede crear otras redes o volúmenes. Conserva todos los -f y
+--env-file originales. Los comandos siguientes muestran el caso de un solo -f.
+
+Ejemplo de variables: REEMPLAZA los valores por los observados arriba:
+
+  SERVICIO=showdeal-api
+
+  COMPOSE=/ruta/real/del/despliegue/docker-compose.prod.yml
+
+Si el despliegue usa varios archivos Compose, conserva todos los -f y su orden,
+además del mismo nombre de proyecto y el mismo --env-file del arranque habitual.
+No pases la lista separada por comas como si fuese un único archivo.
+Si las etiquetas están vacías, arrancó sin Compose: usa la nueva imagen en su
+comando original de arranque, con los mismos puertos, entorno, redes y volúmenes.
+Este paquete no inventa esos parámetros ni suministra un docker run genérico.
+
+Valida el Compose real ANTES de modificarlo o detener el servicio:
+
+  docker compose --project-name "$PROYECTO" --project-directory "$DIRECTORIO_STACK" -f "$COMPOSE" config --quiet
+
+No debe dar errores. Si falla, no continúes con copias a montajes ni activación.
+El docker-compose.prod.yml de la copia del repositorio contiene una clave
+read_only_root_filesystem no estándar: no sustituye al archivo real validado del
+servidor. No elimines controles de seguridad para hacer pasar una configuración.
+
+Respalda el Compose real antes de editarlo:
+
+  cp -- "$COMPOSE" "$RESPALDO/compose-antes.yml"
+
+Si hay más archivos Compose, respalda CADA UNO que vayas a editar, con nombres
+distintos. Guarda también una copia privada del archivo de entorno si vas a
+modificarlo. Mantén esos respaldos dentro del directorio RESPALDO protegido.
+
+Abre el archivo:
+
+  nano "$COMPOSE"
+
+Dentro del SERVICIO de ShowDeal, cambia únicamente el valor de image: por:
+
+    image: showdeal-api:parche-otp-ofertas-20261216-r2
+
+Si elegiste otro nombre en IMAGEN_NUEVA, usa ese mismo nombre.
+Conserva el resto: puertos, redes, volúmenes, usuario, certificados y variables.
+Si había montajes de código /app/src o /app/public, aplica su anexo sólo DESPUÉS
+de la validación que sigue. De otro modo esos montajes ocultarán el parche.
+Si faltaba la clave OTP, añade sólo lo indicado en su archivo de configuración.
+
+Después de editar, valida OTRA VEZ, con todos los parámetros originales:
+
+  docker compose --project-name "$PROYECTO" --project-directory "$DIRECTORIO_STACK" -f "$COMPOSE" config --quiet
+
+Sólo después de esa validación aplica el anexo de código montado, si corresponde.
+Para una instalación con un solo Compose y su entorno habitual, activa así:
+
+  docker compose --project-name "$PROYECTO" --project-directory "$DIRECTORIO_STACK" -f "$COMPOSE" up -d --no-deps --no-build --pull never "$SERVICIO"
+
+Este comando recrea sólo el servicio indicado al cambiar su imagen. No baja el
+stack completo. Conserva el mismo directorio de proyecto y los mismos parámetros
+de arranque del despliegue existente; no cambies el nombre de proyecto.
+La aplicación tendrá una interrupción breve mientras ese contenedor se recrea.
+No ejecutes docker compose down, ni docker system prune, ni borrados de volúmenes.
+Un docker restart por sí solo NO cambia la imagen de un contenedor existente.
+
+6. COMPROBAR DESPUÉS DE ACTIVAR
+
+Si el contenedor no tiene container_name fijo, la recreación puede cambiar su
+nombre. Vuelve a identificar el de este mismo servicio/proyecto con docker ps y
+actualiza CONTENEDOR antes de ejecutar las comprobaciones.
+
+Comprueba imagen y estado del contenedor objetivo:
+
+  docker inspect --format '{{.Config.Image}} | {{.State.Status}}' "$CONTENEDOR"
+
+Debe indicar la imagen del parche y running.
+
+  docker logs --tail 60 "$CONTENEDOR"
+
+Comprueba la salud desde dentro del propio contenedor:
+
+  docker exec -w /app "$CONTENEDOR" node -r dotenv/config -e 'fetch("http://127.0.0.1:"+(process.env.PORT||3000)+"/health/ready",{signal:AbortSignal.timeout(10000)}).then(async r=>{const x=await r.json();if(!r.ok||x.healthy!==true||x.db!=="ok")throw Error("DB o servicio no disponible");console.log("Servicio y DB: OK")}).catch(e=>{console.error(e.message);process.exit(1)})'
+
+Si conservaste montajes de código, comprueba también sus archivos desde el
+contenedor real: la validación de la imagen no ve los montajes del servicio.
+
+  docker exec "$CONTENEDOR" sha256sum /app/src/auth/onboarding.js /app/src/auth/auth.middleware.js /app/src/auth/auth.service.js /app/src/auth/auth.routes.js /app/public/assets/js/api.js /app/public/assets/js/auth-client.js /app/public/assets/js/guard.js /app/public/assets/js/shell.js /app/public/assets/js/home.js /app/public/home.html /app/public/modules/r_buyer_offer/r_buyer_offer.js /app/src/routes/crud.routes.js
+
+Compara cada resultado con el SHA-256 de su archivo en manifiesto.json. Deben
+coincidir los 12 y no aparecer Permission denied. Si difieren, vuelve atrás.
+
+En el navegador, cierra sesión y vuelve a entrar. Recarga con Ctrl+F5 para
+descargar los JavaScript nuevos. Comprueba:
+  1) Oferta nueva: el input está vacío; sin escribir importe no se envía.
+  2) Una cuenta con OTP pendiente sigue obligada a registrarlo tras recargar.
+  3) La ventana no permite omitir el registro; Salir sólo cierra la sesión.
+  4) Un código incorrecto se rechaza; el correcto permite completar el flujo.
+  5) Volver a abrir la configuración no cambia el secreto pendiente.
+  6) Si corresponde el primer cambio de contraseña, al terminar la sesión sigue
+     funcionando; el siguiente inicio de sesión solicita OTP.
+Prueba además las cuentas ya configuradas de Administrador, Comprador y Auditor:
+deben conservar sus menús y alcance. Con una cuenta de prueba autorizada, guarda
+una oferta válida y verifica que aparece una sola vez con el importe escrito;
+comprueba que un lote ajeno y las ofertas rivales en sobre cerrado no se exponen.
+No hagas ofertas de prueba sobre un remate operativo.
+
+Si un OTP válido se rechaza, compara fecha y hora UTC del servidor con la del
+teléfono; el autenticador funciona sin Internet, pero sus relojes deben coincidir.
+
+  date -u
+
+  docker exec "$CONTENEDOR" date -u
+
+Corrige el reloj desde la fuente de tiempo autorizada de la red. No amplíes la
+ventana OTP ni desactives los límites de intentos para eludir el problema.
+Una respuesta 429 exige esperar el periodo configurado; no sigas enviando códigos.
+No reinicies ni modifiques Nginx para esta actualización.
+
+7. VOLVER AL CÓDIGO ANTERIOR SI FALLA
+
+Si había código montado y lo actualizaste, restáuralo como indica su anexo.
+En el mismo Compose y servicio, cambia image: a:
+
+    image: showdeal-api:antes-parche-otp-ofertas-20261216-r2
+
+O al nombre de IMAGEN_RESPALDO que elegiste.
+Después repite el comando de activación con el mismo proyecto y entorno:
+
+  docker compose --project-name "$PROYECTO" --project-directory "$DIRECTORIO_STACK" -f "$COMPOSE" up -d --no-deps --no-build --pull never "$SERVICIO"
+
+Si editaste otros Compose, restaura también SUS valores anteriores. Conserva el
+mismo proyecto, directorio, redes y volúmenes. No restaures a ciegas una .env vieja:
+debe seguir disponible la clave OTP exacta usada por los registros cifrados nuevos.
+La vuelta atrás restaura código; no revierte registros OTP o contraseñas que un
+usuario haya cambiado entretanto. No restaura ni modifica la base de datos.
+Conserva la imagen anterior y el directorio RESPALDO hasta validar la operación.
+El temporal puede permanecer detenido para revisión; no es un servicio en uso.
+
+VALIDACIÓN DE ESTA SEGUNDA ENTREGA
+Consulta REVISION_Y_VALIDACION.txt: distingue pruebas con BD simulada, pruebas
+con PostgreSQL real y comprobación del paquete contra el commit base.
+No se ejecutó un despliegue en tu servidor. Docker local no está disponible;
+los comandos de creación y activación no se certifican como ejecutados.

@@ -43,6 +43,7 @@ const otpLimiter = rateLimit({
 
 const AUTH_COOKIE_NAME = "sd_auth";
 const CSRF_COOKIE_NAME = "sd_csrf";
+const OTP_CHALLENGE_COOKIE_NAME = "sd_otp_challenge";
 
 function isProduction() {
   return process.env.NODE_ENV === "production";
@@ -68,8 +69,27 @@ function csrfCookieOptions() {
   };
 }
 
+function otpChallengeCookieOptions() {
+  return {
+    httpOnly: true,
+    secure: isProduction(),
+    sameSite: "strict",
+    path: "/auth/otp",
+    maxAge: 5 * 60 * 1000,
+  };
+}
+
 function maybeSetSessionCookie(res, result) {
-  if (!result?.ok || !result?.data?.token) return result;
+  if (!result?.ok || !result?.data) return result;
+
+  if (result.data.challengeToken) {
+    res.cookie(OTP_CHALLENGE_COOKIE_NAME, String(result.data.challengeToken), otpChallengeCookieOptions());
+    if (isProduction()) {
+      delete result.data.challengeToken;
+    }
+  }
+
+  if (!result.data.token) return result;
 
   const token = String(result.data.token);
   res.cookie(AUTH_COOKIE_NAME, token, sessionCookieOptions());
@@ -91,7 +111,11 @@ function requiresCsrfValidation(req) {
 
   const routePath = String(req.path || "");
   if (routePath === "/login") return false;
-  if (routePath === "/otp/verify") return false;
+  if (
+    routePath === "/otp/verify" &&
+    process.env.NODE_ENV !== "production" &&
+    req.body?.challengeToken
+  ) return false;
   if (routePath.startsWith("/password-reset/")) return false;
   if (routePath === "/logout") return false;
 
@@ -124,7 +148,7 @@ const loginSchema = z.object({
 });
 
 const otpVerifySchema = z.object({
-  challengeToken: z.string().min(1, "Challenge token required"),
+  challengeToken: z.string().optional(),
   otp: z.string().regex(/^\d{6}$/, "OTP must be 6 digits"),
 });
 
@@ -151,33 +175,50 @@ function handleZodError(err, res, next) {
 }
 
 function canManageOtpForUser(req, targetUserId) {
+  if (req.onboarding?.otpSetupRequired === true) {
+    return String(req.auth?.sub || "") === String(targetUserId || "");
+  }
   if (req.auth?.isAdmin === true) return true;
   return String(req.auth?.sub || "") === String(targetUserId || "");
 }
 
 function respondWithResult(res, result) {
+  const data = result.data ? { ...result.data } : {};
+  if (data.user && typeof data.user === "object") {
+    data.user = { ...data.user };
+    delete data.user.id_user;
+  }
+
   return res.status(result.status).json(
     jsonSafe(
       result.ok
-        ? { ok: true, ...result.data }
+        ? { ok: true, ...data }
         : {
             ok: false,
             error: result.error,
             code: result.code,
             requireChange: result.requireChange,
-            user: result.user,
+            user: result.user ? { ...result.user } : undefined,
           }
     )
   );
 }
 
+router.use((req, res, next) => {
+  res.setHeader("Cache-Control", "no-store");
+  next();
+});
 router.use(csrfProtection);
 
 router.post("/login", authLimiter, csrfProtection, async (req, res, next) => {
   try {
+    res.clearCookie(OTP_CHALLENGE_COOKIE_NAME, { path: "/auth/otp" });
     // ✅ VALIDATE INPUT
     const validated = loginSchema.parse(req.body);
     const result = maybeSetSessionCookie(res, await login(validated));
+    if (result?.data?.requireOtp === true) {
+      res.clearCookie(AUTH_COOKIE_NAME, { path: "/" });
+    }
 
     // Audit: capture login attempt outcome (success / failure / OTP required)
     if (result?.ok && result?.data?.requireOtp) {
@@ -215,7 +256,19 @@ router.post("/otp/verify", otpLimiter, csrfProtection, async (req, res, next) =>
   try {
     // ✅ VALIDATE INPUT
     const validated = otpVerifySchema.parse(req.body);
-    const result = maybeSetSessionCookie(res, await verifyOtp(validated));
+    const challengeToken = req.cookies?.[OTP_CHALLENGE_COOKIE_NAME] ||
+      (process.env.NODE_ENV !== "production" ? validated.challengeToken : "");
+    if (!challengeToken) {
+      return res.status(401).json({ ok: false, error: "OTP_CHALLENGE_REQUIRED" });
+    }
+
+    const result = maybeSetSessionCookie(res, await verifyOtp({
+      challengeToken,
+      otp: validated.otp,
+    }));
+    if (result?.ok) {
+      res.clearCookie(OTP_CHALLENGE_COOKIE_NAME, { path: "/auth/otp" });
+    }
 
     audit({
       req,
@@ -235,11 +288,16 @@ router.post("/otp/verify", otpLimiter, csrfProtection, async (req, res, next) =>
  * Setup TOTP (genera secreto + otpauth_url) - requiere JWT (usuario logueado sin OTP o admin)
  * Si quieres forzar que SOLO admins activen TOTP, lo ajustamos luego.
  */
-router.post("/otp/setup", requireAuth, csrfProtection, async (req, res, next) => {
+router.post("/otp/setup", otpLimiter, requireAuth, csrfProtection, async (req, res, next) => {
   try {
     const idUser = req.auth?.sub;
     const result = await otpSetup({ id_user: idUser, issuer: "ShowDeal" });
-    return respondWithResult(res, result);
+    if (!result.ok) return respondWithResult(res, result);
+
+    return res.status(result.status).json(jsonSafe({
+      ok: true,
+      secret: result.data?.secret,
+    }));
   } catch (err) {
     return next(err);
   }
@@ -248,12 +306,12 @@ router.post("/otp/setup", requireAuth, csrfProtection, async (req, res, next) =>
 /**
  * Enable TOTP (valida un OTP y habilita)
  */
-router.post("/otp/enable", requireAuth, csrfProtection, async (req, res, next) => {
+router.post("/otp/enable", otpLimiter, requireAuth, csrfProtection, async (req, res, next) => {
   try {
     const idUser = req.auth?.sub;
     // ✅ VALIDATE INPUT
     const validated = otpEnableSchema.parse(req.body);
-    const result = await otpEnable({ id_user: idUser, otp: validated.otp });
+    const result = maybeSetSessionCookie(res, await otpEnable({ id_user: idUser, otp: validated.otp, issueSession: true }));
     return respondWithResult(res, result);
   } catch (err) {
     return handleZodError(err, res, next);
@@ -301,6 +359,9 @@ router.get("/otp/qrcode", requireAuth, async (req, res, next) => {
       return res.status(404).json({ ok: false, error: "USER_NOT_FOUND" });
     }
 
+    if (user.additional?.otp?.enabled === true) {
+      return res.status(409).json({ ok: false, error: "OTP_ALREADY_ENABLED" });
+    }
     const otpauthUrl = user.additional?.otp?.otpauth_url;
     if (!otpauthUrl || typeof otpauthUrl !== "string") {
       return res.status(404).json({ ok: false, error: "OTP_SETUP_NOT_FOUND" });
@@ -350,7 +411,7 @@ router.post("/otp/disable/:id_user", requireAuth, csrfProtection, async (req, re
       return res.status(400).json({ ok: false, error: "INVALID_USER_ID" });
     }
 
-    if (!canManageOtpForUser(req, idUser)) {
+    if (req.auth?.isAdmin !== true) {
       return res.status(403).json({ ok: false, error: "FORBIDDEN" });
     }
 
@@ -371,7 +432,7 @@ router.post("/otp/require/:id_user", requireAuth, csrfProtection, async (req, re
       return res.status(400).json({ ok: false, error: "INVALID_USER_ID" });
     }
 
-    if (!canManageOtpForUser(req, idUser)) {
+    if (req.auth?.isAdmin !== true) {
       return res.status(403).json({ ok: false, error: "FORBIDDEN" });
     }
 
@@ -426,11 +487,16 @@ router.post("/password/change-forced/:id_user", requireAuth, csrfProtection, asy
 router.post("/password/setup-first-login", requireAuth, csrfProtection, async (req, res, next) => {
   try {
     const idUser = req.auth?.sub;
+    if (req.onboarding?.requirePasswordChange !== true) {
+      return res.status(403).json({ ok: false, error: "FIRST_LOGIN_ALREADY_COMPLETED" });
+    }
     const validated = passwordForcedSchema.parse(req.body);
-    const result = await changePasswordForced({ 
+    const result = maybeSetSessionCookie(res, await changePasswordForced({ 
       id_user: idUser,
-      newPassword: validated.newPassword
-    });
+      newPassword: validated.newPassword,
+      issueSession: true,
+      sessionAmr: req.auth?.amr,
+    }));
     return respondWithResult(res, result);
   } catch (err) {
     return handleZodError(err, res, next);
@@ -438,7 +504,9 @@ router.post("/password/setup-first-login", requireAuth, csrfProtection, async (r
 });
 
 router.get("/csrf-token", csrfProtection, (req, res) => {
-  const csrfToken = crypto.randomBytes(32).toString("hex");
+  const current = req.cookies?.[CSRF_COOKIE_NAME];
+  const csrfToken = typeof current === "string" && /^[a-f0-9]{64}$/.test(current)
+    ? current : crypto.randomBytes(32).toString("hex");
   res.cookie(CSRF_COOKIE_NAME, csrfToken, csrfCookieOptions());
 
   return res.json({
@@ -447,14 +515,44 @@ router.get("/csrf-token", csrfProtection, (req, res) => {
   });
 });
 
+router.get("/onboarding", requireAuth, (req, res) => {
+  return res.json({ ok: true, ...req.onboarding });
+});
+
 router.post("/logout", (req, res) => {
   res.clearCookie(AUTH_COOKIE_NAME, { path: "/" });
   res.clearCookie(CSRF_COOKIE_NAME, { path: "/" });
+  res.clearCookie(OTP_CHALLENGE_COOKIE_NAME, { path: "/auth/otp" });
   return res.json({ ok: true });
 });
 
 router.get("/me", requireAuth, async (req, res) => {
-  return res.json(jsonSafe({ ok: true, auth: req.auth }));
+  const userId = String(req.auth?.sub || "");
+  if (!/^\d+$/.test(userId)) {
+    return res.status(401).json({ ok: false, error: "INVALID_USER_IN_TOKEN" });
+  }
+
+  const user = await prisma.r_user.findUnique({
+    where: { id_user: BigInt(userId) },
+    select: {
+      user_1: true,
+      name: true,
+      r_role: { select: { role: true } },
+      is_active: true,
+    },
+  });
+  if (!user || user.is_active !== true) {
+    return res.status(401).json({ ok: false, error: "USER_NOT_FOUND" });
+  }
+
+  return res.json(jsonSafe({
+    ok: true,
+    user: {
+      user: user.user_1,
+      name: user.name,
+      roleName: user.r_role?.role || "",
+    },
+  }));
 });
 
 router.get("/permissions", requireAuth, async (req, res, next) => {

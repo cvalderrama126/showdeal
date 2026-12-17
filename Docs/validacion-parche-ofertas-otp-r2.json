@@ -1,0 +1,22 @@
+{
+    "producto":  "ShowDeal",
+    "revision":  "R2",
+    "commit_base":  "a065e6ba4603043f69de027829fe1e6d8cfe2043",
+    "alcance":  "Arbol preparado para commit exportado a carpeta limpia; dependencias locales; datos simulados salvo evidencia PostgreSQL separada",
+    "suites":  24,
+    "pruebas_aprobadas":  290,
+    "pruebas_fallidas":  0,
+    "pruebas_omitidas":  0,
+    "exclusiones":  [
+                        "e2e.critical-flows.test.js",
+                        "performance.test.js"
+                    ],
+    "eslint_archivos_r2":  "APROBADO",
+    "incidencias_globales_preexistentes":  [
+                                               "src/server.js:39 preserve-caught-error",
+                                               "public/modules/r_user/r_user.js:415 scanner HTML dinamico: required/enabled Si-No"
+                                           ],
+    "pruebas_postgresql_real_previas":  14,
+    "archivos_fuente_iguales_al_paquete":  12,
+    "despliegue_produccion":  "No ejecutado"
+}

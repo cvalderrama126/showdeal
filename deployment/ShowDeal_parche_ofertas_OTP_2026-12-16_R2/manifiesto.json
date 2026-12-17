@@ -1,0 +1,229 @@
+{
+  "producto": "ShowDeal",
+  "fecha": "2026-12-16",
+  "commit_referencia_repositorio": "a065e6ba4603043f69de027829fe1e6d8cfe2043",
+  "version_archivos": "copia de trabajo corregida; incluye cambios locales aún no integrados en commit",
+  "archivos": [
+    {
+      "archivo": "archivos/01-onboarding.js",
+      "origen": "App/src/auth/onboarding.js",
+      "destino_contenedor": "/app/src/auth/onboarding.js",
+      "accion": "crear",
+      "motivo": "NUEVO. Política compartida que identifica el registro OTP pendiente.",
+      "sha256": "72d8458adb829f310b662687970289e1e74b220a3bf7f6ab3bf8c7df712b0d13",
+      "bytes": 677,
+      "sha256_version_anterior": "72d8458adb829f310b662687970289e1e74b220a3bf7f6ab3bf8c7df712b0d13",
+      "sha256_base_commit": null
+    },
+    {
+      "archivo": "archivos/02-auth.middleware.js",
+      "origen": "App/src/auth/auth.middleware.js",
+      "destino_contenedor": "/app/src/auth/auth.middleware.js",
+      "accion": "reemplazar",
+      "motivo": "Bloquea los módulos y las rutas no permitidas mientras el OTP está pendiente.",
+      "sha256": "a890764ed4ff95648aecbe6478a47065be6144839bdaceec702476ccb6db91f2",
+      "bytes": 3955,
+      "sha256_version_anterior": "9b0921799bf505bd2678c21a7b5cdb439532edc95b2440a04081bef6502bfc52",
+      "sha256_base_commit": "cf2063a9c10bf9a5205bc91c300957d6537397005851517a49b0bc2b284afb61"
+    },
+    {
+      "archivo": "archivos/03-auth.service.js",
+      "origen": "App/src/auth/auth.service.js",
+      "destino_contenedor": "/app/src/auth/auth.service.js",
+      "accion": "reemplazar",
+      "motivo": "Conserva el secreto pendiente, valida el código y renueva las sesiones al completar el registro.",
+      "sha256": "bc93bd3368a9d6007923199f6aa67493559588274c3b44632186b2c66587b424",
+      "bytes": 25820,
+      "sha256_version_anterior": "fc043c830e1dcbeccd00cdcfa086f337b0cba43c24f2c3fc0827a8aeaa59e0ab",
+      "sha256_base_commit": "947bd1760c0f28f857fcc98a4040731a7557ddd888aa3110c94daf3c7c364365"
+    },
+    {
+      "archivo": "archivos/04-auth.routes.js",
+      "origen": "App/src/auth/auth.routes.js",
+      "destino_contenedor": "/app/src/auth/auth.routes.js",
+      "accion": "reemplazar",
+      "motivo": "Conecta el registro, QR, validación, estado de la cuenta y cookies de sesión.",
+      "sha256": "a98dea98e60d87386cc472f3ec6e446180bbc3ce1723fda721f7756abf778eb3",
+      "bytes": 18853,
+      "sha256_version_anterior": "ff42d36e28d05bbc31cad4cbfdb2f80ccdbb28ee50673d006042469d535dc0b5",
+      "sha256_base_commit": "645a02fb68a83029ae5ffb5e4b05cb176e327dcf9d90ad9c716fe517a366fd5d"
+    },
+    {
+      "archivo": "archivos/05-api.js",
+      "origen": "App/public/assets/js/api.js",
+      "destino_contenedor": "/app/public/assets/js/api.js",
+      "accion": "reemplazar",
+      "motivo": "Cliente compatible con las cookies, CSRF y consulta de la sesión de este parche.",
+      "sha256": "57d22a1ba0d05979398e74af83ec942a3354fab325871d5595ccb4a1f1a95bf4",
+      "bytes": 5602,
+      "sha256_version_anterior": "c792f28beb6177a8d82167eacf33441164b6b938a4760de725eb2af39bf6b99f",
+      "sha256_base_commit": "0e726f78a99453cb8a2ce017c091228c675bbf5bd29972eceeb4825c3d46f6b8"
+    },
+    {
+      "archivo": "archivos/06-auth-client.js",
+      "origen": "App/public/assets/js/auth-client.js",
+      "destino_contenedor": "/app/public/assets/js/auth-client.js",
+      "accion": "reemplazar",
+      "motivo": "Inicio de sesión y verificación OTP compatibles con el servidor corregido.",
+      "sha256": "dabc0b29d1c526da70624ad9f334cd20e14d1d23cf3a4fd9be57dec7f0e3efa3",
+      "bytes": 11623,
+      "sha256_version_anterior": "dabc0b29d1c526da70624ad9f334cd20e14d1d23cf3a4fd9be57dec7f0e3efa3",
+      "sha256_base_commit": "cf2ed260e43e93c4943d3cd231452145a569ece5f91cad7e23eb7e061765729c"
+    },
+    {
+      "archivo": "archivos/07-guard.js",
+      "origen": "App/public/assets/js/guard.js",
+      "destino_contenedor": "/app/public/assets/js/guard.js",
+      "accion": "reemplazar",
+      "motivo": "Comprueba la sesión con el servidor y evita usar datos de autenticación antiguos del navegador.",
+      "sha256": "3470d6df7a1c19dc2f411eeb4dccf595f13f932452909873dfdcb4ad00373002",
+      "bytes": 1014,
+      "sha256_version_anterior": "3470d6df7a1c19dc2f411eeb4dccf595f13f932452909873dfdcb4ad00373002",
+      "sha256_base_commit": "0924cedf7278bf472351e8e5cbc2c7fd50c58697960dfe101a7f4ee237ab16f3"
+    },
+    {
+      "archivo": "archivos/08-shell.js",
+      "origen": "App/public/assets/js/shell.js",
+      "destino_contenedor": "/app/public/assets/js/shell.js",
+      "accion": "reemplazar",
+      "motivo": "Mantiene obligatorio el registro, recupera su estado del servidor y muestra los errores.",
+      "sha256": "53ffa9b45f32bb980b927a7d9003a30062be1c5e6711a7b9fafe16fa3c7b4429",
+      "bytes": 11227,
+      "sha256_version_anterior": "7020d6bca1b3280245c6d67746f91a4ee69064d08097d1fd69803b6cd5e783bd",
+      "sha256_base_commit": "422070233af12a53d595f9e4b0a51d99071332c7ba9bd7b4b005e3c89b3e1929"
+    },
+    {
+      "archivo": "archivos/09-home.js",
+      "origen": "App/public/assets/js/home.js",
+      "destino_contenedor": "/app/public/assets/js/home.js",
+      "accion": "reemplazar",
+      "motivo": "Espera la configuración obligatoria antes de cargar módulos.",
+      "sha256": "9fba9689b2de9ee204f5bd826538d90aa46a5eab77576192efd0ecbd5e905795",
+      "bytes": 22089,
+      "sha256_version_anterior": "9fba9689b2de9ee204f5bd826538d90aa46a5eab77576192efd0ecbd5e905795",
+      "sha256_base_commit": "ce0573de37087acf263fcc25b1587ca109adc57fc18998f26278897255a43e17"
+    },
+    {
+      "archivo": "archivos/10-home.html",
+      "origen": "App/public/home.html",
+      "destino_contenedor": "/app/public/home.html",
+      "accion": "reemplazar",
+      "motivo": "Ventana obligatoria, sin Configurar después, con estado, Reintentar y Salir.",
+      "sha256": "d579130f6ba0afee54f4556b9ff7673dfed350a9b2f42d663cc3c2e82e3bd1ca",
+      "bytes": 12468,
+      "sha256_version_anterior": "d579130f6ba0afee54f4556b9ff7673dfed350a9b2f42d663cc3c2e82e3bd1ca",
+      "sha256_base_commit": "31309e27a27134242e748f8038d7e09bdc96dccc6fd48ae7c8c2086523b4b15a"
+    },
+    {
+      "archivo": "archivos/11-r_buyer_offer.js",
+      "origen": "App/public/modules/r_buyer_offer/r_buyer_offer.js",
+      "destino_contenedor": "/app/public/modules/r_buyer_offer/r_buyer_offer.js",
+      "accion": "reemplazar",
+      "motivo": "Los campos para una oferta nueva comienzan vacíos tanto en vivo como en sobre cerrado.",
+      "sha256": "6c79c56851fead3bd8087357d8f2f767b74b38a7fc9349ea56717119e125d160",
+      "bytes": 13919,
+      "sha256_version_anterior": "6c79c56851fead3bd8087357d8f2f767b74b38a7fc9349ea56717119e125d160",
+      "sha256_base_commit": "666058432811e3b81ee87363ad3f03577e4cb1afdb5cd4f15b2aee5acc9ada51"
+    },
+    {
+      "archivo": "archivos/12-crud.routes.js",
+      "origen": "App/src/routes/crud.routes.js",
+      "destino_contenedor": "/app/src/routes/crud.routes.js",
+      "accion": "reemplazar",
+      "motivo": "Capa API de ofertas: autorización del comprador y ocultación del importe de otras ofertas en sobre cerrado. Conserva los filtros de trazabilidad de la copia de trabajo.",
+      "sha256_version_anterior": null,
+      "sha256": "f010a55ff0764136a2ee10bd9a008b17e1928eccf324c6d34a23e723d6d7ebb0",
+      "bytes": 83860,
+      "sha256_base_commit": "8bc7dc22a9b08969bd91502e9c780a21051fc13c8d417041904574d49b7d659c"
+    }
+  ],
+  "validacion": {
+    "sintaxis_javascript": "OK",
+    "suite_ampliada": {
+      "pruebas": 291,
+      "total": 291,
+      "ok": true
+    },
+    "postgresql_real": {
+      "producto": "ShowDeal",
+      "fecha": "2026-12-16",
+      "ambiente": "Clúster PostgreSQL 17 nuevo, desechable, aislado en 127.0.0.1:64338. Base qa_otp_test; esquema showdeal; datos completamente ficticios.",
+      "alcance": "Prisma real y servicio auth.service.js real; sin mocks de base de datos. Interferencias concurrentes controladas mediante extensión de consulta que ejecuta operaciones reales antes del CAS.",
+      "prisma": "6.19.3",
+      "archivo_evaluado": "App/src/auth/auth.service.js",
+      "sha256_archivo": "bc93bd3368a9d6007923199f6aa67493559588274c3b44632186b2c66587b424",
+      "pruebas": [
+        {
+          "name": "SQL NULL additional accepted by Prisma.AnyNull CAS",
+          "status": "PASS"
+        },
+        {
+          "name": "JSON null additional accepted by Prisma.AnyNull CAS",
+          "status": "PASS"
+        },
+        {
+          "name": "12 concurrent initial setups return exactly one persisted secret",
+          "status": "PASS"
+        },
+        {
+          "name": "Repeated setup preserves other additional fields",
+          "status": "PASS"
+        },
+        {
+          "name": "Foreign JSON update between read and CAS is retained on retry",
+          "status": "PASS"
+        },
+        {
+          "name": "Concurrent enable succeeds once and increments token_version once",
+          "status": "PASS"
+        },
+        {
+          "name": "Legacy plaintext setup racing enable does not revert enrollment",
+          "status": "PASS"
+        },
+        {
+          "name": "Deactivation racing setup prevents a write",
+          "status": "PASS"
+        },
+        {
+          "name": "Three real database CAS conflicts return 409 without overwriting state",
+          "status": "PASS"
+        },
+        {
+          "name": "Failed-password accounting racing enrollment cannot overwrite enabled OTP",
+          "status": "PASS"
+        },
+        {
+          "name": "Clearing failed-login state racing enrollment cannot downgrade OTP",
+          "status": "PASS"
+        },
+        {
+          "name": "Password change racing enrollment returns conflict and keeps original credential",
+          "status": "PASS"
+        },
+        {
+          "name": "OTP disable racing enrollment cannot overwrite enrollment snapshot",
+          "status": "PASS"
+        },
+        {
+          "name": "OTP require/reset racing enrollment cannot overwrite enrollment snapshot",
+          "status": "PASS"
+        }
+      ],
+      "total": 14,
+      "resultado": "14/14 aprobadas",
+      "exclusiones": "No se usó ni modificó una base operativa. No acredita despliegue Docker, navegador ni pentest. La recuperación por correo utiliza un servicio separado no modificado por este parche.",
+      "cierre": "Se detiene el clúster QA al finalizar; sus archivos se conservan como evidencia local."
+    },
+    "docker": "No disponible localmente. Ensayo de despliegue en producción pendiente.",
+    "base_mas_parche": {
+      "commit": "a065e6ba4603043f69de027829fe1e6d8cfe2043",
+      "aprobadas": 290,
+      "omitidas": 1,
+      "total": 291,
+      "ok": true,
+      "omision": "HSTS por defecto: comportamiento de app.js del commit base, sin modificación en este parche."
+    }
+  },
+  "revision": "R2"
+}

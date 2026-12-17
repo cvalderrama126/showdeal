@@ -1,0 +1,1175 @@
+{
+  "success": true,
+  "numPassedTestSuites": 24,
+  "numTotalTestSuites": 24,
+  "numPassedTests": 290,
+  "numFailedTests": 0,
+  "numPendingTests": 1,
+  "numTotalTests": 291,
+  "casos": [
+    {
+      "nombre": "Round1 upload guard rejects non-admin company spoofing before processing file",
+      "estado": "passed"
+    },
+    {
+      "nombre": "Round1 upload guard rejects non-admin when token has no company claim",
+      "estado": "passed"
+    },
+    {
+      "nombre": "Round1 upload guard rejects non-buyer access to buyer offer data",
+      "estado": "passed"
+    },
+    {
+      "nombre": "Round1 upload guard does not expose another buyer sealed offer in buyer offer data",
+      "estado": "passed"
+    },
+    {
+      "nombre": "Round1 upload guard rejects non-buyer offer uploads before parsing the file",
+      "estado": "passed"
+    },
+    {
+      "nombre": "Round1 upload guard allows admin to upload on behalf of another company (continues to next validations)",
+      "estado": "passed"
+    },
+    {
+      "nombre": "authentication profile minimization returns only the current user display fields and disables caching",
+      "estado": "passed"
+    },
+    {
+      "nombre": "authentication profile minimization sets an HttpOnly challenge cookie without returning the challenge token in production",
+      "estado": "passed"
+    },
+    {
+      "nombre": "authentication profile minimization verifies OTP from the HttpOnly challenge cookie with CSRF validation",
+      "estado": "passed"
+    },
+    {
+      "nombre": "authentication profile minimization returns only the TOTP secret required by the setup interface",
+      "estado": "passed"
+    },
+    {
+      "nombre": "authentication profile minimization enables HSTS by default for production apps",
+      "estado": "pending"
+    },
+    {
+      "nombre": "frontend-security-lint accepts escaped dynamic HTML expression",
+      "estado": "passed"
+    },
+    {
+      "nombre": "frontend-security-lint reports non-escaped dynamic HTML expression",
+      "estado": "passed"
+    },
+    {
+      "nombre": "frontend-security-lint reports insertAdjacentHTML with non-escaped expression",
+      "estado": "passed"
+    },
+    {
+      "nombre": "configured sessions retain ordinary business access configured admin keeps full menu permissions",
+      "estado": "passed"
+    },
+    {
+      "nombre": "configured sessions retain ordinary business access configured buyer keeps buyer menu and cannot gain admin or asset menus",
+      "estado": "passed"
+    },
+    {
+      "nombre": "configured sessions retain ordinary business access configured auditor retains log-only read menu",
+      "estado": "passed"
+    },
+    {
+      "nombre": "configured sessions retain ordinary business access completed account reports no pending onboarding and displays its profile",
+      "estado": "passed"
+    },
+    {
+      "nombre": "configured sessions retain ordinary business access seller asset list applies company connections while admin retains global view",
+      "estado": "passed"
+    },
+    {
+      "nombre": "configured sessions retain ordinary business access seller reads connected asset and is denied a foreign asset",
+      "estado": "passed"
+    },
+    {
+      "nombre": "configured sessions retain ordinary business access admin creates a valid asset through the real catalog route",
+      "estado": "passed"
+    },
+    {
+      "nombre": "configured sessions retain ordinary business access seller updates connected asset and cannot update another company asset",
+      "estado": "passed"
+    },
+    {
+      "nombre": "configured sessions retain ordinary business access read-only catalog permission continues denying writes",
+      "estado": "passed"
+    },
+    {
+      "nombre": "configured sessions retain ordinary business access buyer cannot access the asset catalog",
+      "estado": "passed"
+    },
+    {
+      "nombre": "configured sessions retain ordinary business access auditor cannot access the asset catalog",
+      "estado": "passed"
+    },
+    {
+      "nombre": "configured sessions retain ordinary business access buyer receives only invited lots, retains own bid and cannot see sealed competing values",
+      "estado": "passed"
+    },
+    {
+      "nombre": "configured sessions retain ordinary business access buyer without configured invitations falls back to company-connected assets",
+      "estado": "passed"
+    },
+    {
+      "nombre": "configured sessions retain ordinary business access buyer without a company never obtains unscoped lots",
+      "estado": "passed"
+    },
+    {
+      "nombre": "configured sessions retain ordinary business access non-buyer cannot enter buyer offers while admin keeps the explicit exception",
+      "estado": "passed"
+    },
+    {
+      "nombre": "configured sessions retain ordinary business access revoked configured session cannot read business data",
+      "estado": "passed"
+    },
+    {
+      "nombre": "configured sessions retain ordinary business access cannot submit a bid without a valid company claim: undefined",
+      "estado": "passed"
+    },
+    {
+      "nombre": "configured sessions retain ordinary business access cannot submit a bid without a valid company claim: null",
+      "estado": "passed"
+    },
+    {
+      "nombre": "configured sessions retain ordinary business access cannot submit a bid without a valid company claim: 0",
+      "estado": "passed"
+    },
+    {
+      "nombre": "configured sessions retain ordinary business access cannot submit a bid without a valid company claim: invalid",
+      "estado": "passed"
+    },
+    {
+      "nombre": "configured sessions retain ordinary business access invited buyer submits exactly the entered amount once",
+      "estado": "passed"
+    },
+    {
+      "nombre": "configured sessions retain ordinary business access buyer cannot bid in another company event without invitation",
+      "estado": "passed"
+    },
+    {
+      "nombre": "configured sessions retain ordinary business access bid connection fallback preserves own asset access and denies a foreign asset",
+      "estado": "passed"
+    },
+    {
+      "nombre": "configured sessions retain ordinary business access an empty or nonpositive amount never creates a bid: undefined",
+      "estado": "passed"
+    },
+    {
+      "nombre": "configured sessions retain ordinary business access an empty or nonpositive amount never creates a bid: ",
+      "estado": "passed"
+    },
+    {
+      "nombre": "configured sessions retain ordinary business access an empty or nonpositive amount never creates a bid: 0",
+      "estado": "passed"
+    },
+    {
+      "nombre": "configured sessions retain ordinary business access an empty or nonpositive amount never creates a bid: -1",
+      "estado": "passed"
+    },
+    {
+      "nombre": "🔧 API Functional Tests ✅ Health Check Endpoints GET /health - Should return healthy status",
+      "estado": "passed"
+    },
+    {
+      "nombre": "🔧 API Functional Tests 🔐 Authentication API POST /auth/register - Valid registration",
+      "estado": "passed"
+    },
+    {
+      "nombre": "🔧 API Functional Tests 🔐 Authentication API POST /auth/login - Valid credentials",
+      "estado": "passed"
+    },
+    {
+      "nombre": "🔧 API Functional Tests 🔐 Authentication API POST /auth/login - Invalid password",
+      "estado": "passed"
+    },
+    {
+      "nombre": "🔧 API Functional Tests 🔐 Authentication API POST /auth/otp/generate - Generate OTP",
+      "estado": "passed"
+    },
+    {
+      "nombre": "🔧 API Functional Tests 🔐 Authentication API POST /auth/otp/verify - Verify OTP",
+      "estado": "passed"
+    },
+    {
+      "nombre": "🔧 API Functional Tests 🔐 Authentication API POST /auth/password-reset/request - Request password reset",
+      "estado": "passed"
+    },
+    {
+      "nombre": "🔧 API Functional Tests 👥 User Module (r_user) GET /api/r_user - List all users (requires auth)",
+      "estado": "passed"
+    },
+    {
+      "nombre": "🔧 API Functional Tests 👥 User Module (r_user) POST /api/r_user - Create user",
+      "estado": "passed"
+    },
+    {
+      "nombre": "🔧 API Functional Tests 👥 User Module (r_user) GET /api/r_user/:id - Get user by ID",
+      "estado": "passed"
+    },
+    {
+      "nombre": "🔧 API Functional Tests 👥 User Module (r_user) PUT /api/r_user/:id - Update user",
+      "estado": "passed"
+    },
+    {
+      "nombre": "🔧 API Functional Tests 👥 User Module (r_user) DELETE /api/r_user/:id - Delete user",
+      "estado": "passed"
+    },
+    {
+      "nombre": "🔧 API Functional Tests 🏢 Company Module (r_company) GET /api/r_company - List companies",
+      "estado": "passed"
+    },
+    {
+      "nombre": "🔧 API Functional Tests 🏢 Company Module (r_company) POST /api/r_company - Create company",
+      "estado": "passed"
+    },
+    {
+      "nombre": "🔧 API Functional Tests 🎭 Role Module (r_role) GET /api/r_role - List roles",
+      "estado": "passed"
+    },
+    {
+      "nombre": "🔧 API Functional Tests 🎭 Role Module (r_role) POST /api/r_role - Create role",
+      "estado": "passed"
+    },
+    {
+      "nombre": "🔧 API Functional Tests 🔗 Access Control (r_access) GET /api/r_access - List access rules",
+      "estado": "passed"
+    },
+    {
+      "nombre": "🔧 API Functional Tests 📦 Asset Module (r_asset) GET /api/r_asset - List assets",
+      "estado": "passed"
+    },
+    {
+      "nombre": "🔧 API Functional Tests 📦 Asset Module (r_asset) POST /api/r_asset - Create asset",
+      "estado": "passed"
+    },
+    {
+      "nombre": "🔧 API Functional Tests 🎪 Event Module (r_event) GET /api/r_event - List events",
+      "estado": "passed"
+    },
+    {
+      "nombre": "🔧 API Functional Tests 🏆 Auction Module (r_auction) GET /api/r_auction - List auctions",
+      "estado": "passed"
+    },
+    {
+      "nombre": "🔧 API Functional Tests 💰 Bid Module (r_bid) GET /api/r_bid - List bids",
+      "estado": "passed"
+    },
+    {
+      "nombre": "🔧 API Functional Tests 💰 Bid Module (r_bid) POST /api/r_bid - Create bid",
+      "estado": "passed"
+    },
+    {
+      "nombre": "🔧 API Functional Tests 📎 Attachment Module (r_attach) GET /api/r_attach - List attachments",
+      "estado": "passed"
+    },
+    {
+      "nombre": "🔧 API Functional Tests 📎 Attachment Module (r_attach) POST /api/r_attach - Upload file",
+      "estado": "passed"
+    },
+    {
+      "nombre": "🔧 API Functional Tests 📋 Module Management (r_module) GET /api/r_module - List modules",
+      "estado": "passed"
+    },
+    {
+      "nombre": "🔧 API Functional Tests 📋 Module Management (r_module) POST /api/r_module - Create module",
+      "estado": "passed"
+    },
+    {
+      "nombre": "🔧 API Functional Tests 🔍 Query Parameters & Filtering GET /api/r_user?skip=0&take=10 - Pagination",
+      "estado": "passed"
+    },
+    {
+      "nombre": "🔧 API Functional Tests 🔍 Query Parameters & Filtering GET /api/r_user?search=john - Search",
+      "estado": "passed"
+    },
+    {
+      "nombre": "🔧 API Functional Tests 🔍 Query Parameters & Filtering GET /api/r_user?sortBy=email&sortOrder=ASC - Sorting",
+      "estado": "passed"
+    },
+    {
+      "nombre": "🔧 API Functional Tests ❌ Error Handling Should return 404 for non-existent endpoint",
+      "estado": "passed"
+    },
+    {
+      "nombre": "🔧 API Functional Tests ❌ Error Handling Should return 405 for invalid HTTP method",
+      "estado": "passed"
+    },
+    {
+      "nombre": "🔧 API Functional Tests ❌ Error Handling Should return proper error format",
+      "estado": "passed"
+    },
+    {
+      "nombre": "API CSRF recovery without duplicate business operations a normal POST reaches the handler once with cookies and JSON",
+      "estado": "passed"
+    },
+    {
+      "nombre": "API CSRF recovery without duplicate business operations recovers a cached token after expireCsrf; only the accepted request changes data",
+      "estado": "passed"
+    },
+    {
+      "nombre": "API CSRF recovery without duplicate business operations recovers a cached token after rotateInAnotherTab; only the accepted request changes data",
+      "estado": "passed"
+    },
+    {
+      "nombre": "API CSRF recovery without duplicate business operations recovers a FormData upload using the same unmodified body and browser multipart headers",
+      "estado": "passed"
+    },
+    {
+      "nombre": "API CSRF recovery without duplicate business operations recovers PUT without executing the business handler twice",
+      "estado": "passed"
+    },
+    {
+      "nombre": "API CSRF recovery without duplicate business operations recovers PATCH without executing the business handler twice",
+      "estado": "passed"
+    },
+    {
+      "nombre": "API CSRF recovery without duplicate business operations recovers DELETE without executing the business handler twice",
+      "estado": "passed"
+    },
+    {
+      "nombre": "API CSRF recovery without duplicate business operations limits CSRF recovery to one retry when both attempts are rejected",
+      "estado": "passed"
+    },
+    {
+      "nombre": "API CSRF recovery without duplicate business operations never retries business or authorization error 500 INTERNAL_ERROR",
+      "estado": "passed"
+    },
+    {
+      "nombre": "API CSRF recovery without duplicate business operations never retries business or authorization error 500 CSRF_TOKEN_INVALID",
+      "estado": "passed"
+    },
+    {
+      "nombre": "API CSRF recovery without duplicate business operations never retries business or authorization error 403 FORBIDDEN",
+      "estado": "passed"
+    },
+    {
+      "nombre": "API CSRF recovery without duplicate business operations never retries business or authorization error 409 SEALED_BID_ALREADY_SUBMITTED",
+      "estado": "passed"
+    },
+    {
+      "nombre": "API CSRF recovery without duplicate business operations never retries business or authorization error 401 Unauthorized",
+      "estado": "passed"
+    },
+    {
+      "nombre": "API CSRF recovery without duplicate business operations never retries a timeout with an unknown mutation outcome",
+      "estado": "passed"
+    },
+    {
+      "nombre": "API CSRF recovery without duplicate business operations does not submit a mutation when obtaining CSRF fails",
+      "estado": "passed"
+    },
+    {
+      "nombre": "API CSRF recovery without duplicate business operations does not repeat the mutation when renewing a stale token fails",
+      "estado": "passed"
+    },
+    {
+      "nombre": "API CSRF recovery without duplicate business operations does not retry GET requests or request a CSRF token for them",
+      "estado": "passed"
+    },
+    {
+      "nombre": "API CSRF recovery without duplicate business operations shares the initial CSRF request between concurrent writes",
+      "estado": "passed"
+    },
+    {
+      "nombre": "API CSRF recovery without duplicate business operations shares CSRF renewal when concurrent writes encounter the same expired token",
+      "estado": "passed"
+    },
+    {
+      "nombre": "API CSRF recovery without duplicate business operations profile hydration during a pending CSRF read does not cancel a legitimate write",
+      "estado": "passed"
+    },
+    {
+      "nombre": "API CSRF recovery without duplicate business operations clearing the session cancels a pending CSRF read before any business write",
+      "estado": "passed"
+    },
+    {
+      "nombre": "🔀 Integration & End-to-End Tests 🔄 Complete User Journey Full auction bidding flow",
+      "estado": "passed"
+    },
+    {
+      "nombre": "🔀 Integration & End-to-End Tests 🔄 Complete User Journey Complete company setup flow",
+      "estado": "passed"
+    },
+    {
+      "nombre": "🔀 Integration & End-to-End Tests 📊 Data Consistency Across Modules Created data should be retrievable",
+      "estado": "passed"
+    },
+    {
+      "nombre": "🔀 Integration & End-to-End Tests 📊 Data Consistency Across Modules Updated data should reflect changes",
+      "estado": "passed"
+    },
+    {
+      "nombre": "🔀 Integration & End-to-End Tests 📊 Data Consistency Across Modules Deleted data should not be retrievable",
+      "estado": "passed"
+    },
+    {
+      "nombre": "🔀 Integration & End-to-End Tests 🔗 Relational Data Integrity Should not allow deleting referenced records",
+      "estado": "passed"
+    },
+    {
+      "nombre": "🔀 Integration & End-to-End Tests 🔗 Relational Data Integrity Should validate foreign key constraints",
+      "estado": "passed"
+    },
+    {
+      "nombre": "🔀 Integration & End-to-End Tests 🔐 Permission & Access Control Flow User cannot access other user resources",
+      "estado": "passed"
+    },
+    {
+      "nombre": "🔀 Integration & End-to-End Tests 🔐 Permission & Access Control Flow Admin can access any resource",
+      "estado": "passed"
+    },
+    {
+      "nombre": "🔀 Integration & End-to-End Tests 📎 File Upload Integration Upload and link file to module",
+      "estado": "passed"
+    },
+    {
+      "nombre": "🔀 Integration & End-to-End Tests ⏱️ Business Logic Validation Cannot bid less than current highest bid",
+      "estado": "passed"
+    },
+    {
+      "nombre": "🔀 Integration & End-to-End Tests ⏱️ Business Logic Validation Cannot bid on ended auction",
+      "estado": "passed"
+    },
+    {
+      "nombre": "🔀 Integration & End-to-End Tests 🔄 Middleware Chain Validation Request passes through all middleware",
+      "estado": "passed"
+    },
+    {
+      "nombre": "🔀 Integration & End-to-End Tests 🔄 Middleware Chain Validation Invalid auth triggers authentication middleware",
+      "estado": "passed"
+    },
+    {
+      "nombre": "📋 Form Validation & Input Sanitization 👤 User Registration Validation Should reject invalid email format",
+      "estado": "passed"
+    },
+    {
+      "nombre": "📋 Form Validation & Input Sanitization 👤 User Registration Validation Should reject weak passwords",
+      "estado": "passed"
+    },
+    {
+      "nombre": "📋 Form Validation & Input Sanitization 👤 User Registration Validation Should require minimum password length",
+      "estado": "passed"
+    },
+    {
+      "nombre": "📋 Form Validation & Input Sanitization 👤 User Registration Validation Should reject duplicate emails",
+      "estado": "passed"
+    },
+    {
+      "nombre": "📋 Form Validation & Input Sanitization 👤 User Registration Validation Should reject extra fields",
+      "estado": "passed"
+    },
+    {
+      "nombre": "📋 Form Validation & Input Sanitization 🏢 Company Data Validation Should reject empty company name",
+      "estado": "passed"
+    },
+    {
+      "nombre": "📋 Form Validation & Input Sanitization 🏢 Company Data Validation Should validate company name length",
+      "estado": "passed"
+    },
+    {
+      "nombre": "📋 Form Validation & Input Sanitization 🏢 Company Data Validation Should sanitize HTML in company description",
+      "estado": "passed"
+    },
+    {
+      "nombre": "📋 Form Validation & Input Sanitization 💰 Bid Amount Validation Should reject negative bid amounts",
+      "estado": "passed"
+    },
+    {
+      "nombre": "📋 Form Validation & Input Sanitization 💰 Bid Amount Validation Should reject zero bid amounts",
+      "estado": "passed"
+    },
+    {
+      "nombre": "📋 Form Validation & Input Sanitization 💰 Bid Amount Validation Should validate decimal precision",
+      "estado": "passed"
+    },
+    {
+      "nombre": "📋 Form Validation & Input Sanitization 💰 Bid Amount Validation Should validate maximum bid amount",
+      "estado": "passed"
+    },
+    {
+      "nombre": "📋 Form Validation & Input Sanitization 📝 Text Field Validation Should trim whitespace",
+      "estado": "passed"
+    },
+    {
+      "nombre": "📋 Form Validation & Input Sanitization 📝 Text Field Validation Should reject null values",
+      "estado": "passed"
+    },
+    {
+      "nombre": "📋 Form Validation & Input Sanitization 📝 Text Field Validation Should reject undefined values",
+      "estado": "passed"
+    },
+    {
+      "nombre": "📋 Form Validation & Input Sanitization 🔗 URL/URI Validation Should validate URL format",
+      "estado": "passed"
+    },
+    {
+      "nombre": "📋 Form Validation & Input Sanitization 🔗 URL/URI Validation Should accept valid URLs",
+      "estado": "passed"
+    },
+    {
+      "nombre": "📋 Form Validation & Input Sanitization 📅 Date/Time Validation Should accept valid ISO 8601 dates",
+      "estado": "passed"
+    },
+    {
+      "nombre": "📋 Form Validation & Input Sanitization 📅 Date/Time Validation Should reject invalid date format",
+      "estado": "passed"
+    },
+    {
+      "nombre": "📋 Form Validation & Input Sanitization 📅 Date/Time Validation Should reject past dates for future events",
+      "estado": "passed"
+    },
+    {
+      "nombre": "📋 Form Validation & Input Sanitization 🔢 Numeric Validation Should reject non-numeric values for numbers",
+      "estado": "passed"
+    },
+    {
+      "nombre": "📋 Form Validation & Input Sanitization 🔢 Numeric Validation Should validate integer ranges",
+      "estado": "passed"
+    },
+    {
+      "nombre": "sanitizeError() returns generic message for unknown errors",
+      "estado": "passed"
+    },
+    {
+      "nombre": "sanitizeError() maps ValidationError to VALIDATION_ERROR code",
+      "estado": "passed"
+    },
+    {
+      "nombre": "sanitizeError() maps UnauthorizedError to UNAUTHORIZED code",
+      "estado": "passed"
+    },
+    {
+      "nombre": "sanitizeError() maps ForbiddenError to FORBIDDEN code",
+      "estado": "passed"
+    },
+    {
+      "nombre": "sanitizeError() maps Prisma P2002 to DUPLICATE_RECORD",
+      "estado": "passed"
+    },
+    {
+      "nombre": "sanitizeError() maps Prisma P2025 to NOT_FOUND",
+      "estado": "passed"
+    },
+    {
+      "nombre": "sanitizeError() maps Prisma P1001 to DATABASE_ERROR",
+      "estado": "passed"
+    },
+    {
+      "nombre": "sanitizeError() maps JWT errors",
+      "estado": "passed"
+    },
+    {
+      "nombre": "sanitizeError() maps bcrypt/password errors to AUTHENTICATION_ERROR",
+      "estado": "passed"
+    },
+    {
+      "nombre": "sanitizeError() exposes original error when ENABLE_DEBUG_ERRORS=1",
+      "estado": "passed"
+    },
+    {
+      "nombre": "errorHandler() responds 409 for Prisma P2002 (unique constraint)",
+      "estado": "passed"
+    },
+    {
+      "nombre": "errorHandler() responds 404 for Prisma P2025 (record not found)",
+      "estado": "passed"
+    },
+    {
+      "nombre": "errorHandler() responds 503 for Prisma P1001 (db unavailable)",
+      "estado": "passed"
+    },
+    {
+      "nombre": "errorHandler() normalises odd status codes to 500",
+      "estado": "passed"
+    },
+    {
+      "nombre": "errorHandler() responds 500 for generic server errors",
+      "estado": "passed"
+    },
+    {
+      "nombre": "errorHandler() exposes safe uppercase code messages (4xx)",
+      "estado": "passed"
+    },
+    {
+      "nombre": "errorHandler() sanitises 4xx messages that contain SQL keywords",
+      "estado": "passed"
+    },
+    {
+      "nombre": "errorHandler() respects err.statusCode as fallback",
+      "estado": "passed"
+    },
+    {
+      "nombre": "notFoundHandler() responds 404 with path",
+      "estado": "passed"
+    },
+    {
+      "nombre": "asyncHandler() calls next with the rejection reason on async failure",
+      "estado": "passed"
+    },
+    {
+      "nombre": "asyncHandler() runs successfully without calling next when handler resolves",
+      "estado": "passed"
+    },
+    {
+      "nombre": "requireOwnership() bypasses check and calls next() for admin users",
+      "estado": "passed"
+    },
+    {
+      "nombre": "requireOwnership() calls next() when no id param is present",
+      "estado": "passed"
+    },
+    {
+      "nombre": "requireOwnership() allows access to a user in the same company",
+      "estado": "passed"
+    },
+    {
+      "nombre": "requireOwnership() denies access to a user in a different company",
+      "estado": "passed"
+    },
+    {
+      "nombre": "requireOwnership() returns 403 USER_NOT_FOUND when requester user row is null",
+      "estado": "passed"
+    },
+    {
+      "nombre": "requireOwnership() allows access to own bid",
+      "estado": "passed"
+    },
+    {
+      "nombre": "requireOwnership() denies access to another user's bid",
+      "estado": "passed"
+    },
+    {
+      "nombre": "requireOwnership() allows access to connected asset",
+      "estado": "passed"
+    },
+    {
+      "nombre": "requireOwnership() denies access to asset not in company connections",
+      "estado": "passed"
+    },
+    {
+      "nombre": "requireOwnership() allows access for unknown (admin-only) models",
+      "estado": "passed"
+    },
+    {
+      "nombre": "requireOwnership() calls next(err) on unexpected error",
+      "estado": "passed"
+    },
+    {
+      "nombre": "filterByOwnership() bypasses filter for admin users and calls next()",
+      "estado": "passed"
+    },
+    {
+      "nombre": "filterByOwnership() sets ownershipFilter for r_bid (filter by userId)",
+      "estado": "passed"
+    },
+    {
+      "nombre": "filterByOwnership() sets ownershipFilter for r_asset with connected ids",
+      "estado": "passed"
+    },
+    {
+      "nombre": "filterByOwnership() sets empty-result filter for r_asset with no connections",
+      "estado": "passed"
+    },
+    {
+      "nombre": "filterByOwnership() sets ownershipFilter for r_user using company",
+      "estado": "passed"
+    },
+    {
+      "nombre": "filterByOwnership() calls next(err) on unexpected error",
+      "estado": "passed"
+    },
+    {
+      "nombre": "🔐 OWASP Top 10 Security Tests 1️⃣ SQL Injection Prevention Should not execute SQL injection in login endpoint",
+      "estado": "passed"
+    },
+    {
+      "nombre": "🔐 OWASP Top 10 Security Tests 1️⃣ SQL Injection Prevention Should not execute SQL injection in module search",
+      "estado": "passed"
+    },
+    {
+      "nombre": "🔐 OWASP Top 10 Security Tests 2️⃣ XSS (Cross-Site Scripting) Prevention Should sanitize XSS payload in module name",
+      "estado": "passed"
+    },
+    {
+      "nombre": "🔐 OWASP Top 10 Security Tests 3️⃣ CSRF Protection POST requests should validate CSRF token or use other protection",
+      "estado": "passed"
+    },
+    {
+      "nombre": "🔐 OWASP Top 10 Security Tests 4️⃣ Authentication Issues Should reject requests without Authorization header",
+      "estado": "passed"
+    },
+    {
+      "nombre": "🔐 OWASP Top 10 Security Tests 4️⃣ Authentication Issues Should reject invalid JWT tokens",
+      "estado": "passed"
+    },
+    {
+      "nombre": "🔐 OWASP Top 10 Security Tests 4️⃣ Authentication Issues Should reject expired tokens",
+      "estado": "passed"
+    },
+    {
+      "nombre": "🔐 OWASP Top 10 Security Tests 5️⃣ Authorization - IDOR Prevention Should not allow users to access other users' data",
+      "estado": "passed"
+    },
+    {
+      "nombre": "🔐 OWASP Top 10 Security Tests 6️⃣ Sensitive Data Exposure Should not return password hashes in responses",
+      "estado": "passed"
+    },
+    {
+      "nombre": "🔐 OWASP Top 10 Security Tests 6️⃣ Sensitive Data Exposure Should not expose stack traces in error responses",
+      "estado": "passed"
+    },
+    {
+      "nombre": "🔐 OWASP Top 10 Security Tests 7️⃣ File Upload Security Should reject executable files",
+      "estado": "passed"
+    },
+    {
+      "nombre": "🔐 OWASP Top 10 Security Tests 7️⃣ File Upload Security Should validate file size limits",
+      "estado": "passed"
+    },
+    {
+      "nombre": "🔐 OWASP Top 10 Security Tests 8️⃣ Rate Limiting Should rate limit excessive requests",
+      "estado": "passed"
+    },
+    {
+      "nombre": "🔐 OWASP Top 10 Security Tests 9️⃣ XXE & XML Attack Prevention Should not process XXE payloads in imports",
+      "estado": "passed"
+    },
+    {
+      "nombre": "🔐 OWASP Top 10 Security Tests 🔟 Security Headers Should include security headers",
+      "estado": "passed"
+    },
+    {
+      "nombre": "utils/crypto.utils generateSecureToken returns a hex string of the requested byte length",
+      "estado": "passed"
+    },
+    {
+      "nombre": "utils/crypto.utils generateSecureToken defaults to 32 bytes (64 hex chars)",
+      "estado": "passed"
+    },
+    {
+      "nombre": "utils/crypto.utils generateSecureToken produces unique values",
+      "estado": "passed"
+    },
+    {
+      "nombre": "utils/crypto.utils generateSecureRandomString returns a URL-safe base64 string",
+      "estado": "passed"
+    },
+    {
+      "nombre": "utils/crypto.utils hashPassword / verifyPassword hashes and verifies a password",
+      "estado": "passed"
+    },
+    {
+      "nombre": "utils/crypto.utils hashPassword / verifyPassword coerces nullish passwords to empty string",
+      "estado": "passed"
+    },
+    {
+      "nombre": "utils/crypto.utils hashFileIntegrity returns a stable SHA-256 hex digest",
+      "estado": "passed"
+    },
+    {
+      "nombre": "utils/crypto.utils hashFileIntegrity differs for different input",
+      "estado": "passed"
+    },
+    {
+      "nombre": "utils/crypto.utils generateHMAC / verifyHMAC generates and verifies an HMAC",
+      "estado": "passed"
+    },
+    {
+      "nombre": "utils/crypto.utils generateHMAC / verifyHMAC fails verification with a wrong key",
+      "estado": "passed"
+    },
+    {
+      "nombre": "utils/crypto.utils encryptAES / decryptAES round-trips plaintext with a derived key",
+      "estado": "passed"
+    },
+    {
+      "nombre": "utils/crypto.utils encryptAES / decryptAES round-trips with a full 32-byte hex key",
+      "estado": "passed"
+    },
+    {
+      "nombre": "utils/crypto.utils encryptAES / decryptAES throws on malformed encrypted data",
+      "estado": "passed"
+    },
+    {
+      "nombre": "utils/crypto.utils encryptAES / decryptAES throws when decrypting with the wrong key",
+      "estado": "passed"
+    },
+    {
+      "nombre": "utils/crypto.utils generateAESKey returns a 32-byte hex key (64 chars)",
+      "estado": "passed"
+    },
+    {
+      "nombre": "utils/crypto.utils secureCompare returns true for equal strings",
+      "estado": "passed"
+    },
+    {
+      "nombre": "utils/crypto.utils secureCompare returns false for different strings",
+      "estado": "passed"
+    },
+    {
+      "nombre": "utils/crypto.utils secureCompare returns false for different lengths",
+      "estado": "passed"
+    },
+    {
+      "nombre": "utils/crypto.utils secureCompare returns false for non-string input",
+      "estado": "passed"
+    },
+    {
+      "nombre": "utils/crypto.utils validateCryptoKey accepts a strong random key",
+      "estado": "passed"
+    },
+    {
+      "nombre": "utils/crypto.utils validateCryptoKey rejects non-string or empty keys",
+      "estado": "passed"
+    },
+    {
+      "nombre": "utils/crypto.utils validateCryptoKey rejects keys shorter than the minimum byte length",
+      "estado": "passed"
+    },
+    {
+      "nombre": "utils/crypto.utils validateCryptoKey rejects weak patterns",
+      "estado": "passed"
+    },
+    {
+      "nombre": "utils/crypto.utils legacySha256 returns a SHA-256 hex digest",
+      "estado": "passed"
+    },
+    {
+      "nombre": "utils/common parseYmdDate parses a valid YYYY-MM-DD string into a UTC Date",
+      "estado": "passed"
+    },
+    {
+      "nombre": "utils/common parseYmdDate returns null for non-string input",
+      "estado": "passed"
+    },
+    {
+      "nombre": "utils/common parseYmdDate returns null for empty string",
+      "estado": "passed"
+    },
+    {
+      "nombre": "utils/common parseYmdDate returns null for an invalid date string",
+      "estado": "passed"
+    },
+    {
+      "nombre": "utils/common getLatestCredential returns null for empty or non-array input",
+      "estado": "passed"
+    },
+    {
+      "nombre": "utils/common getLatestCredential returns the credential with the most recent created date",
+      "estado": "passed"
+    },
+    {
+      "nombre": "utils/common getLatestCredential falls back to the last item when no valid dates exist",
+      "estado": "passed"
+    },
+    {
+      "nombre": "utils/common getLatestCredential returns null when the fallback last item is not an object",
+      "estado": "passed"
+    },
+    {
+      "nombre": "utils/common toBigIntOrNull converts numeric strings to BigInt",
+      "estado": "passed"
+    },
+    {
+      "nombre": "utils/common toBigIntOrNull returns null for non-numeric or empty values",
+      "estado": "passed"
+    },
+    {
+      "nombre": "utils/common parseInteger parses valid integers",
+      "estado": "passed"
+    },
+    {
+      "nombre": "utils/common parseInteger returns fallback for NaN",
+      "estado": "passed"
+    },
+    {
+      "nombre": "utils/common parseInteger returns fallback when below min",
+      "estado": "passed"
+    },
+    {
+      "nombre": "utils/common parseInteger clamps to max",
+      "estado": "passed"
+    },
+    {
+      "nombre": "utils/common parseInteger uses fallback when value is undefined",
+      "estado": "passed"
+    },
+    {
+      "nombre": "utils/common mergeAdditional merges two objects with patch taking precedence",
+      "estado": "passed"
+    },
+    {
+      "nombre": "utils/common mergeAdditional handles non-object base and patch gracefully",
+      "estado": "passed"
+    },
+    {
+      "nombre": "setup.service isSystemConfigured returns true when primary prisma has users",
+      "estado": "passed"
+    },
+    {
+      "nombre": "setup.service isSystemConfigured returns false when no db and no setup state",
+      "estado": "passed"
+    },
+    {
+      "nombre": "setup.service isSystemConfigured uses setup-state fallback when available",
+      "estado": "passed"
+    },
+    {
+      "nombre": "setup.service bootstrapInitialSetup rejects when system is already configured",
+      "estado": "passed"
+    },
+    {
+      "nombre": "Setup API guard GET /setup-api/status returns the configuration status (not guarded)",
+      "estado": "passed"
+    },
+    {
+      "nombre": "Setup API guard POST /setup-api/bootstrap guard returns 404 when DISABLE_SETUP=true",
+      "estado": "passed"
+    },
+    {
+      "nombre": "Setup API guard POST /setup-api/bootstrap guard returns 403 when SETUP_TOKEN is required but not provided",
+      "estado": "passed"
+    },
+    {
+      "nombre": "Setup API guard POST /setup-api/bootstrap guard returns 403 when SETUP_TOKEN does not match",
+      "estado": "passed"
+    },
+    {
+      "nombre": "Setup API guard POST /setup-api/bootstrap guard passes the guard with a matching token (then fails validation)",
+      "estado": "passed"
+    },
+    {
+      "nombre": "attachment.service ownership filters listAttachments does not allow non-admin id_asset filter to bypass company scope",
+      "estado": "passed"
+    },
+    {
+      "nombre": "attachment.service ownership filters listAttachments denies non-admin users without companyId",
+      "estado": "passed"
+    },
+    {
+      "nombre": "attachment.service ownership filters listAttachmentOptions filters attachment types by connected assets for non-admin users",
+      "estado": "passed"
+    },
+    {
+      "nombre": "API documentation openApiSpec object is a valid OpenAPI 3 document",
+      "estado": "passed"
+    },
+    {
+      "nombre": "API documentation openApiSpec object documents the core endpoints",
+      "estado": "passed"
+    },
+    {
+      "nombre": "API documentation openApiSpec object defines security schemes for bearer and CSRF",
+      "estado": "passed"
+    },
+    {
+      "nombre": "API documentation GET /api-docs.json returns the raw OpenAPI spec as JSON",
+      "estado": "passed"
+    },
+    {
+      "nombre": "API documentation GET /api-docs serves the Swagger UI HTML page",
+      "estado": "passed"
+    },
+    {
+      "nombre": "health routes GET /health returns ok when db is reachable",
+      "estado": "passed"
+    },
+    {
+      "nombre": "health routes GET /health returns degraded payload when db is down",
+      "estado": "passed"
+    },
+    {
+      "nombre": "health routes GET /health/ready returns 503 when db is down",
+      "estado": "passed"
+    },
+    {
+      "nombre": "mandatory OTP onboarding production enrollment requires CSRF and renews an HttpOnly Secure session without exposing the JWT",
+      "estado": "passed"
+    },
+    {
+      "nombre": "mandatory OTP onboarding password login issues an OTP-setup-only session",
+      "estado": "passed"
+    },
+    {
+      "nombre": "mandatory OTP onboarding blocks GET /api/r_buyer_offer even with a legacy full token",
+      "estado": "passed"
+    },
+    {
+      "nombre": "mandatory OTP onboarding blocks POST /auth/password/setup-first-login even with a legacy full token",
+      "estado": "passed"
+    },
+    {
+      "nombre": "mandatory OTP onboarding blocks POST /auth/otp/disable/1 even with a legacy full token",
+      "estado": "passed"
+    },
+    {
+      "nombre": "mandatory OTP onboarding blocks GET /auth/permissions even with a legacy full token",
+      "estado": "passed"
+    },
+    {
+      "nombre": "mandatory OTP onboarding setup reuses the pending secret and preserves the required policy",
+      "estado": "passed"
+    },
+    {
+      "nombre": "mandatory OTP onboarding two simultaneous setups return the same winning key",
+      "estado": "passed"
+    },
+    {
+      "nombre": "mandatory OTP onboarding a stale setup cannot overwrite a concurrent enrollment or its token version",
+      "estado": "passed"
+    },
+    {
+      "nombre": "mandatory OTP onboarding a challenge JWT is never accepted as a full session even when signing keys coincide",
+      "estado": "passed"
+    },
+    {
+      "nombre": "mandatory OTP onboarding a regular user cannot reset their enrolled authenticator through require",
+      "estado": "passed"
+    },
+    {
+      "nombre": "mandatory OTP onboarding CSRF refresh in another tab preserves the existing valid cookie token",
+      "estado": "passed"
+    },
+    {
+      "nombre": "mandatory OTP onboarding a password-era challenge is rejected after its token version is revoked",
+      "estado": "passed"
+    },
+    {
+      "nombre": "mandatory OTP onboarding reopening setup never disables or discloses an already enabled authenticator",
+      "estado": "passed"
+    },
+    {
+      "nombre": "mandatory OTP onboarding a limited session never becomes full merely because another session enabled OTP",
+      "estado": "passed"
+    },
+    {
+      "nombre": "mandatory OTP onboarding a regular user cannot disable their mandatory OTP after enrolling",
+      "estado": "passed"
+    },
+    {
+      "nombre": "mandatory OTP onboarding requires the pending first-login OTP even when the optional OTP flag was absent",
+      "estado": "passed"
+    },
+    {
+      "nombre": "mandatory OTP onboarding registers the displayed code after reload, renews session, changes password and requires OTP on the next login",
+      "estado": "passed"
+    },
+    {
+      "nombre": "auth.service lockout policy locks account on third invalid credential attempt",
+      "estado": "passed"
+    },
+    {
+      "nombre": "auth.service lockout policy rejects login when account already locked",
+      "estado": "passed"
+    },
+    {
+      "nombre": "auth.service TOTP secret encryption otpSetup fails closed when TOTP secret encryption fails",
+      "estado": "passed"
+    },
+    {
+      "nombre": "Judicial lot offer inputs starts empty for LIVE_AUCTION with current offer 7500",
+      "estado": "passed"
+    },
+    {
+      "nombre": "Judicial lot offer inputs starts empty for LIVE_AUCTION with current offer 0",
+      "estado": "passed"
+    },
+    {
+      "nombre": "Judicial lot offer inputs starts empty for LIVE_AUCTION with current offer null",
+      "estado": "passed"
+    },
+    {
+      "nombre": "Judicial lot offer inputs starts empty for SEALED_BID with current offer null",
+      "estado": "passed"
+    },
+    {
+      "nombre": "Judicial lot offer inputs starts empty for SEALED_BID with current offer 76543.21",
+      "estado": "passed"
+    },
+    {
+      "nombre": "Judicial lot offer inputs keeps the live reference price visible outside the empty input",
+      "estado": "passed"
+    },
+    {
+      "nombre": "Judicial lot offer inputs keeps submitted sealed bids locked: {\"already_bid\":true,\"my_offer\":0}",
+      "estado": "passed"
+    },
+    {
+      "nombre": "Judicial lot offer inputs keeps submitted sealed bids locked: {\"already_bid\":false,\"my_offer\":5000}",
+      "estado": "passed"
+    },
+    {
+      "nombre": "Judicial lot offer inputs does not submit a bid when the input is empty",
+      "estado": "passed"
+    },
+    {
+      "nombre": "Judicial lot offer inputs submits only the amount explicitly typed and clears after reload",
+      "estado": "passed"
+    },
+    {
+      "nombre": "Judicial lot offer inputs refresh and switching lots do not populate a bid amount",
+      "estado": "passed"
+    },
+    {
+      "nombre": "requireAuth middleware returns 401 when no token is provided",
+      "estado": "passed"
+    },
+    {
+      "nombre": "requireAuth middleware returns 500 when JWT_SECRET is not set",
+      "estado": "passed"
+    },
+    {
+      "nombre": "requireAuth middleware returns 401 for an invalid/tampered token",
+      "estado": "passed"
+    },
+    {
+      "nombre": "requireAuth middleware returns 401 for an expired token",
+      "estado": "passed"
+    },
+    {
+      "nombre": "requireAuth middleware returns 401 when user is not found in DB",
+      "estado": "passed"
+    },
+    {
+      "nombre": "requireAuth middleware returns 401 when user is inactive",
+      "estado": "passed"
+    },
+    {
+      "nombre": "requireAuth middleware returns 401 when token version is revoked",
+      "estado": "passed"
+    },
+    {
+      "nombre": "requireAuth middleware calls next() and sets req.auth on valid token + active user",
+      "estado": "passed"
+    },
+    {
+      "nombre": "requireAuth middleware accepts token from sd_auth cookie when no Authorization header",
+      "estado": "passed"
+    },
+    {
+      "nombre": "requireAuth middleware returns 401 for token with non-numeric subject",
+      "estado": "passed"
+    },
+    {
+      "nombre": "OTP onboarding interface restores the mandatory prompt from the server without URL or session storage flags",
+      "estado": "passed"
+    },
+    {
+      "nombre": "OTP onboarding interface blocks dismissal and fails closed when state cannot be loaded",
+      "estado": "passed"
+    },
+    {
+      "nombre": "OTP onboarding interface invalid OTP leaves registration mandatory and allows another attempt",
+      "estado": "passed"
+    },
+    {
+      "nombre": "OTP onboarding interface preserves leading zeros, advances to password and releases modules only after server confirmation",
+      "estado": "passed"
+    }
+  ]
+}

@@ -8,7 +8,7 @@ describe('auth.service lockout policy', () => {
   });
 
   test('locks account on third invalid credential attempt', async () => {
-    const update = jest.fn(async () => ({}));
+    const update = jest.fn(async () => ({ count: 1 }));
 
     jest.doMock('../src/db/prisma', () => ({
       prisma: {
@@ -25,7 +25,7 @@ describe('auth.service lockout policy', () => {
             r_role: { role: 'Root', additional: { is_admin: true } },
           })),
           findUnique: jest.fn(),
-          update,
+          updateMany: update,
         },
       },
     }));

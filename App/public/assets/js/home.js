@@ -557,6 +557,7 @@
   }
 
   async function loadModule(moduleName) {
+    if (window.SD_ONBOARDING_PENDING === true) return;
     if (modulePermission(moduleName).read !== true) {
       renderNoAccess(moduleName);
       currentModuleName = moduleName;
@@ -608,11 +609,13 @@
     if (!trigger) return;
 
     e.preventDefault();
+    if (window.SD_ONBOARDING_PENDING === true) return;
     loadModule(trigger.getAttribute("data-module"));
   });
 
   document.addEventListener("DOMContentLoaded", function () {
     (async function bootstrapHome() {
+      await window.SD_ONBOARDING_READY;
       ensureGuideFab();
 
       try {

@@ -144,14 +144,16 @@
   </main>
 
   <!-- First Login Modal -->
-  <div id="firstLoginModal" class="modal fade" tabindex="-1" role="dialog" aria-labelledby="firstLoginModalLabel" aria-hidden="true">
+  <div id="firstLoginModal" class="modal fade" tabindex="-1" role="dialog" aria-labelledby="firstLoginModalLabel" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
     <div class="modal-dialog modal-lg" role="document">
       <div class="modal-content">
         <div class="modal-header bg-dark text-white">
           <h5 class="modal-title" id="firstLoginModalLabel">Bienvenido - Configuración Inicial Requerida</h5>
-          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close" disabled></button>
+          <button type="button" class="btn btn-outline-light btn-sm" id="firstLoginLogout">Salir</button>
         </div>
         <div class="modal-body">
+          <div id="firstLoginStatus" class="alert alert-info" role="status" hidden></div>
+          <button type="button" id="firstLoginRetry" class="btn btn-outline-secondary mb-3" hidden>Reintentar</button>
           <!-- OTP Setup Section -->
           <div id="otpSetupSection" style="display: none;">
             <h6 class="mb-3">🔐 Configurar Autenticación de Dos Factores (2FA)</h6>
@@ -172,7 +174,7 @@
                     readonly
                     style="background-color: #f8f9fa;"
                   >
-                  <button class="btn btn-outline-secondary" type="button" id="copySecretBtn" onclick="navigator.clipboard.writeText(document.getElementById('otpSecret').value); alert('Código copiado');">
+                  <button class="btn btn-outline-secondary" type="button" id="copySecretBtn">
                     Copiar
                   </button>
                 </div>
@@ -250,7 +252,6 @@
               </div>
               <div class="d-grid gap-2">
                 <button type="submit" class="btn btn-success">Validar y Continuar</button>
-                <button type="button" class="btn btn-outline-secondary" id="skipOtpBtn">Configurar después</button>
               </div>
             </form>
           </div>

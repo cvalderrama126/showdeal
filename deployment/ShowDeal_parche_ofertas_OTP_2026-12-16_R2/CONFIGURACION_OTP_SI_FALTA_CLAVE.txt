@@ -1,0 +1,55 @@
+CONFIGURACIÓN OTP: CONSERVAR LA CLAVE Y SU PERSISTENCIA
+
+El servicio cifra el secreto del autenticador y en production requiere esta clave.
+Los Compose revisados del repositorio no la pasan explícitamente al contenedor.
+Por eso debes comprobar SU PRESENCIA en la instalación real antes de activar:
+
+  docker exec -w /app "$CONTENEDOR" node -r dotenv/config -e 'console.log(process.env.OTP_ENCRYPTION_KEY ? "CONFIGURADA" : "FALTA")'
+
+Si está CONFIGURADA: conserva el valor actual. No lo regeneres para este parche.
+Comprueba su presencia sin dotenv:
+
+  docker exec -w /app "$CONTENEDOR" node -e 'console.log(process.env.OTP_ENCRYPTION_KEY ? "EN ENTORNO" : "NO ESTA EN ENTORNO")'
+
+CONFIGURADA con dotenv pero NO ESTA EN ENTORNO significa que se carga de un
+archivo .env. Si ese archivo sólo está en la capa del contenedor, se perderá
+al recrearlo: las copias de src/public NO lo incluyen. Antes de activar, preserva
+el archivo en la configuración protegida del despliegue y pasa el MISMO valor
+por environment/env_file o por un montaje persistente ya controlado.
+
+Para respaldar un /app/.env existente, SIN imprimirlo en pantalla, utiliza el
+directorio RESPALDO protegido que preparaste:
+
+  test -d "$RESPALDO" && docker cp "$CONTENEDOR:/app/.env" "$RESPALDO/app-env-actual"
+
+  test -n "$RESPALDO" && chmod 600 "$RESPALDO/app-env-actual"
+
+No lo publiques ni lo metas en el ZIP del parche. Si se usaba para otras variables,
+preserva también esos valores en el despliegue. No copies una .env vacía encima.
+Si ya está en el entorno, verifica igualmente que el Compose/secretos del arranque
+real suministre el mismo valor al recrear, no sólo al proceso que sigue activo.
+Si existe un secreto de despliegue protegido, utiliza ESA clave y pásala al servicio.
+Si ya hay autenticadores con secretos cifrados y no conoces la clave original,
+recupérala del custodio del despliegue. No uses una clave nueva para intentar
+descifrarlos: no funcionará.
+
+Sólo para una instalación que nunca tuvo clave ni autenticadores cifrados válidos,
+puedes generar una clave nueva local, sin Internet:
+
+  docker exec "$CONTENEDOR" node -p 'require("crypto").randomBytes(32).toString("hex")'
+
+Copia el valor generado a la ubicación protegida de configuración que ya use
+ShowDeal. En el archivo .env de ese despliegue añade la línea:
+
+  OTP_ENCRYPTION_KEY=EL_VALOR_REAL_GENERADO_O_RECUPERADO
+
+No uses literalmente el texto EL_VALOR_REAL_GENERADO_O_RECUPERADO.
+Dentro del environment: del servicio ShowDeal de su Compose, añade:
+
+  OTP_ENCRYPTION_KEY: ${OTP_ENCRYPTION_KEY}
+
+Conserva las otras variables. No cambies JWT_SECRET, JWT_CHALLENGE_SECRET ni Redis
+para este parche. No imprimas ni compartas claves existentes en logs o capturas.
+El comando de activación del punto 5 recrea el servicio con la imagen y el entorno
+actualizados. docker restart no aplica cambios de variables de Compose.
+Comprueba de nuevo la presencia de la clave al terminar.

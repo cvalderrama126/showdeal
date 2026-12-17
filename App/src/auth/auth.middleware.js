@@ -2,6 +2,7 @@
 const jwt = require("jsonwebtoken");
 const { jsonSafe } = require("../routes/jsonSafe");
 const { prisma } = require("../db/prisma");
+const { getOnboardingState, isOtpOnboardingRoute } = require("./onboarding");
 
 function parseTokenVersion(value) {
   const parsed = Number.parseInt(String(value ?? "0"), 10);
@@ -35,6 +36,10 @@ async function requireAuth(req, res, next) {
 
     if (!decoded.iat) {
       return res.status(401).json(jsonSafe({ ok: false, error: "Invalid token structure: missing issued at" }));
+    }
+
+    if (decoded.stage !== undefined && decoded.stage !== "OTP_SETUP_REQUIRED") {
+      return res.status(401).json(jsonSafe({ ok: false, error: "Invalid token stage" }));
     }
 
     // Check if token is expired (additional check beyond jwt.verify)
@@ -72,6 +77,10 @@ async function requireAuth(req, res, next) {
     }
 
     req.auth = decoded;
+    req.onboarding = getOnboardingState(userRow.additional, decoded);
+    if (req.onboarding.otpSetupRequired && !isOtpOnboardingRoute(req)) {
+      return res.status(403).json(jsonSafe({ ok: false, error: "OTP_SETUP_REQUIRED" }));
+    }
     return next();
   } catch (e) {
     // Enhanced error handling for different JWT errors
