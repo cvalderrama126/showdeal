@@ -2,7 +2,7 @@
 
 La nueva oferta comienza con el importe vacío. El alta OTP obligatoria se comprueba en el servidor y la interfaz, y conserva la misma clave pendiente al recargar o abrir otra pestaña. Las escrituras concurrentes no pueden revertir una activación, y el cliente recupera un CSRF vencido sin repetir operaciones de resultado incierto.
 
-Para la actualización inmediata del contenedor `showdeal-api` desde PuTTY, con los archivos en `/home/carlos.valderrama165/4/archivos`, usa [el instructivo único y directo](INSTRUCTIVO_PUTTY_SHOWDEAL.txt). Comprueba primero que la raíz permite escritura y el código no está montado; este procedimiento conserva el contenedor actual y no crea una nueva imagen.
+Para la actualización inmediata del contenedor `showdeal-api` desde PuTTY, con los archivos en `/home/carlos.valderrama165/4/archivos`, usa [el instructivo único con ejemplos visuales](INSTRUCTIVO_PUTTY_SHOWDEAL.html). Muestra las salidas para continuar o detenerse, con una imagen ilustrativa incorporada que se ve sin Internet. Este procedimiento conserva el contenedor actual y no crea una nueva imagen.
 
 El paquete manual está en [deployment/ShowDeal_parche_ofertas_OTP_2026-12-16_R2](../deployment/ShowDeal_parche_ofertas_OTP_2026-12-16_R2/). Contiene los 12 archivos revisados, sus destinos y comandos Linux individuales, SHA-256, verificador de versiones, respaldo, activación del servicio existente y vuelta atrás. Conserva la identidad del proyecto Compose y su configuración. Los anexos cubren montajes de código y persistencia de la clave de cifrado OTP.
 
