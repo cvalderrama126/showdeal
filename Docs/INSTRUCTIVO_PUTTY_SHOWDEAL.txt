@@ -1,0 +1,106 @@
+SHOWDEAL - APLICAR LA CORRECCIÓN DESDE PuTTY
+Contenedor: showdeal-api
+Archivos: /home/carlos.valderrama165/4/archivos
+
+Ejecuta cada comando por separado, en la misma ventana de PuTTY.
+Si un comando da error, no sigas al siguiente.
+Son dos problemas, pero la corrección R2 completa utiliza 12 archivos.
+
+1. ENTRA EN LA CARPETA
+
+  cd /home/carlos.valderrama165/4/archivos
+
+  ls -1
+
+Deben estar los 12 archivos numerados del 01 al 12 que se indican en el paso 4.
+Si sólo hay dos, faltan archivos: no apliques el parche parcialmente.
+
+2. COMPRUEBA QUE PERMITE ESTA ACTUALIZACIÓN DIRECTA
+
+  sudo docker inspect --format '{{.HostConfig.ReadonlyRootfs}}' showdeal-api
+
+Debe decir false. Si dice true, no uses esta copia directa: requiere cambiar la imagen.
+
+  sudo docker inspect --format '{{range .Mounts}}{{println .Destination "<-" .Source}}{{end}}' showdeal-api
+
+No debe haber montajes que cubran /app, /app/src, /app/public o sus archivos.
+Los montajes de /app/uploads y /app/logs no impiden este procedimiento.
+Si el código está montado, no continúes con esta copia directa.
+
+  sudo docker exec -w /app showdeal-api node -r dotenv/config -e 'if(!process.env.OTP_ENCRYPTION_KEY)throw Error("FALTA CLAVE OTP");console.log("CLAVE OTP OK")'
+
+Debe decir CLAVE OTP OK. Si falta, no continúes ni generes otra clave.
+
+3. RESPALDA Y DETÉN LA APLICACIÓN
+
+  sudo mkdir -m 700 /home/carlos.valderrama165/4/respaldo-antes-parche
+
+Si la carpeta ya existe, no sobrescribas ese respaldo.
+
+  sudo docker cp showdeal-api:/app/src /home/carlos.valderrama165/4/respaldo-antes-parche/src
+
+  sudo docker cp showdeal-api:/app/public /home/carlos.valderrama165/4/respaldo-antes-parche/public
+
+Sólo después de completar ambas copias:
+
+  sudo docker stop showdeal-api
+
+4. COPIA LOS 12 ARCHIVOS, UNO POR UNO
+
+  sudo docker cp 01-onboarding.js showdeal-api:/app/src/auth/onboarding.js
+
+  sudo docker cp 02-auth.middleware.js showdeal-api:/app/src/auth/auth.middleware.js
+
+  sudo docker cp 03-auth.service.js showdeal-api:/app/src/auth/auth.service.js
+
+  sudo docker cp 04-auth.routes.js showdeal-api:/app/src/auth/auth.routes.js
+
+  sudo docker cp 05-api.js showdeal-api:/app/public/assets/js/api.js
+
+  sudo docker cp 06-auth-client.js showdeal-api:/app/public/assets/js/auth-client.js
+
+  sudo docker cp 07-guard.js showdeal-api:/app/public/assets/js/guard.js
+
+  sudo docker cp 08-shell.js showdeal-api:/app/public/assets/js/shell.js
+
+  sudo docker cp 09-home.js showdeal-api:/app/public/assets/js/home.js
+
+  sudo docker cp 10-home.html showdeal-api:/app/public/home.html
+
+  sudo docker cp 11-r_buyer_offer.js showdeal-api:/app/public/modules/r_buyer_offer/r_buyer_offer.js
+
+  sudo docker cp 12-crud.routes.js showdeal-api:/app/src/routes/crud.routes.js
+
+5. INICIA Y COMPRUEBA
+
+  sudo docker start showdeal-api
+
+Espera unos segundos y ejecuta:
+
+  sudo docker exec -w /app showdeal-api node -r dotenv/config -e 'fetch("http://127.0.0.1:"+(process.env.PORT||3001)+"/health/ready",{signal:AbortSignal.timeout(10000)}).then(async r=>{const d=await r.json();if(!r.ok||d.healthy!==true||d.db!=="ok")throw Error("Servicio o DB no disponible");console.log(d)}).catch(e=>{console.error(e.message);process.exit(1)})'
+
+Debe aparecer healthy: true y db: 'ok'. Si falla, revisa:
+
+  sudo docker logs --tail 30 showdeal-api
+
+En el navegador, cierra sesión, pulsa Ctrl+F5 y vuelve a entrar:
+- Oferta nueva: el importe comienza vacío; escribe el valor que vas a presentar.
+- Cuenta con OTP pendiente: no puede omitir el registro, ni siquiera al recargar.
+- Código incorrecto: se rechaza. Código correcto: permite completar el registro.
+
+SI NECESITAS VOLVER ATRÁS
+
+Ejecuta estos cuatro comandos, uno por uno:
+
+  sudo docker stop showdeal-api
+
+  sudo docker cp /home/carlos.valderrama165/4/respaldo-antes-parche/src/. showdeal-api:/app/src
+
+  sudo docker cp /home/carlos.valderrama165/4/respaldo-antes-parche/public/. showdeal-api:/app/public
+
+  sudo docker start showdeal-api
+
+Esto restaura el código; no deshace OTP o contraseñas guardados por usuarios.
+
+IMPORTANTE: se actualiza el contenedor actual. El cambio sobrevive a su reinicio,
+pero no a recrearlo desde la imagen anterior. Este procedimiento no genera una imagen nueva.
